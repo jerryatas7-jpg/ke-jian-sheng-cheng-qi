@@ -61,6 +61,15 @@
         font-family:"Noto Serif SC",serif;font-weight:900;
         font-size:clamp(26px,4.4vw,40px);line-height:1.2;margin:0 0 6px;letter-spacing:.01em;
       }
+      .intro-title-row{display:flex;flex-wrap:wrap;align-items:center;gap:12px}
+      .version-badge{
+        display:inline-flex;align-items:center;gap:6px;flex:none;
+        background:var(--accent);color:var(--accent-ink);
+        font-size:15px;font-weight:900;letter-spacing:.04em;line-height:1;
+        padding:9px 16px;border-radius:999px;box-shadow:0 4px 14px rgba(20,40,32,.18);
+        border:2px solid var(--gold);
+      }
+      .version-badge::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--gold);flex:none}
       .intro p{margin:0;color:var(--ink-soft);max-width:56ch;font-size:15px}
       .stats{display:flex;gap:10px;flex-wrap:wrap}
       .stat{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:8px 14px;min-width:96px}
@@ -511,7 +520,10 @@
     <div class="wrap">
       <div class="intro">
         <div>
-          <h1>选一课，一键生成能上课的互动课件</h1>
+          <div class="intro-title-row">
+            <h1>选一课，一键生成能上课的互动课件</h1>
+            <span class="version-badge" aria-label="教材版本：统编版，河南适用">统编版 · 河南适用</span>
+          </div>
           <p>样本库里 23 份统编教材课件的版式和互动套路已经拆好，沉淀成三套模板。在左边选学段、学科和课题，点一下就同时生成两种版本：网页版能翻页、能点、能投票、能当堂改字；PPT 版是可编辑的 .pptx 文件，老师能自己改字换图，放映时点卡跳详解、点返回回原页。生成的一律是卡通版——彩色底、圆角卡，每一页都配一张卡通图，孩子看着亲切。<b>默认打开的《忆读书》就是手做定版：15 页、13 个生字、4 个多音字、冰心真实照片、四本真实封面、卡通背景和每页卡通贴纸全在里面。三套模板现已全部按小学语文《江南》的配图与互动标准重做：每页配图贴合课文画面并带画面说明，每页都有可点的互动（点卡揭晓、分步呈现、收集游戏、选择题判对错、投票、排序、挖空计数），23 份样本课点开生成时自动对齐这个标准，以后直接调模板就行。</b></p>
         </div>
         <div class="stats" aria-label="样本库概况">
