@@ -231,6 +231,16 @@
       }
       .toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
 
+      /* ---------- 网页版就在当前页打开（全屏浮层，不依赖新窗口，不怕弹窗拦截） ---------- */
+      .web-overlay{position:fixed;inset:0;z-index:60;background:#20241f;display:flex;flex-direction:column}
+      .web-overlay[hidden]{display:none}
+      .web-overlay-bar{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 14px;color:#eef3ee;font-size:14px;font-weight:700}
+      .web-overlay-bar button{
+        border:1.5px solid #5a6b60;background:#b03a2e;color:#fff;border-radius:10px;
+        padding:9px 16px;font-weight:900;font-size:14px;line-height:1;flex:none;
+      }
+      .web-overlay iframe{flex:1;width:100%;border:0;background:#fff;display:block}
+
       /* ---------- sections ---------- */
       section.block{margin-top:34px}
       .block-head{display:flex;flex-wrap:wrap;align-items:baseline;gap:10px;margin-bottom:14px}
@@ -712,6 +722,13 @@
       <footer>
         样本来源：GitHub 公开仓库 jasoncai0/textbook-courseware（未声明 License，课文属统编教材版权），本页仅作内部学习与生成参考；对外交付的课件请用教材原文逐字核对后重新生成，不要直接搬运样本里的配图与文字。生成设置只在本页内使用，不保存、不上传。
       </footer>
+    </div>
+    <div class="web-overlay" id="webOverlay" hidden>
+      <div class="web-overlay-bar">
+        <span>网页版课件 · 就在当前页里打开，关掉就能回到生成器</span>
+        <button type="button" id="webCloseBtn">✕ 返回生成器</button>
+      </div>
+      <iframe id="webFrame" title="网页版课件"></iframe>
     </div>
     <div class="toast" id="toast" role="status"></div>
 
@@ -2010,7 +2027,7 @@
     function standaloneHTML(imgMap){
       var title="《"+deckData.topic.title+"》互动课件（卡通版）";
       var secs=deckData.slides.map(function(s,i){
-        var el=$("#stage .slide")[i];
+        var el=$$("#stage .slide")[i];
         var clone=el.cloneNode(true);
         clone.removeAttribute("data-editing");
         clone.querySelectorAll("[contenteditable]").forEach(function(n){ n.removeAttribute("contenteditable"); });
@@ -2135,21 +2152,56 @@
         toast("已下载卡通版：双击这个 HTML 文件就能在教室电脑上放映，每页都带配图");
       });
     });
+    /* 网页版在当前页的全屏浮层里打开：不弹新窗口，弹窗拦截也拦不住；哪一步失败都有人话提示，不再点了没反应 */
+    var webUrl=null;
+    function closeWebOverlay(){
+      $("#webOverlay").hidden=true;
+      $("#webFrame").removeAttribute("src");
+      if(webUrl){ URL.revokeObjectURL(webUrl); webUrl=null; }
+    }
+    $("#webCloseBtn").addEventListener("click", closeWebOverlay);
     $("#openWebBtn").addEventListener("click", function(){
       if(!deckData){ toast("先生成一份课件，再打开网页版"); return; }
       toast("正在打开网页版…");
       loadArtMap().then(function(imgMap){
-        var blob=new Blob([standaloneHTML(imgMap)], {type:"text/html;charset=utf-8"});
-        var url=URL.createObjectURL(blob);
-        var a=document.createElement("a");
-        a.href=url; a.target="_blank"; a.rel="noopener";
-        document.body.appendChild(a); a.click(); a.remove();
-        setTimeout(function(){ URL.revokeObjectURL(url); },60000);
-        toast("网页版已在新窗口打开，翻页、点卡、投票都能直接用");
+        var html;
+        try{ html=standaloneHTML(imgMap); }
+        catch(e){ toast("网页版没打开：组装课件页面这一步出错了，请刷新页面后重试；PPT 版可以照常下载"); return; }
+        if(webUrl) URL.revokeObjectURL(webUrl);
+        webUrl=URL.createObjectURL(new Blob([html], {type:"text/html;charset=utf-8"}));
+        $("#webFrame").src=webUrl;
+        $("#webOverlay").hidden=false;
+        toast("网页版已在当前页打开，点右上角「返回生成器」就能回来");
+      }).catch(function(){
+        toast("网页版没打开：加载配图这一步出错了，请检查网络后刷新页面再试");
       });
     });
 
-    /* ---------- 手做定版《忆读书》PPT：15 页同内容，老师可改字换图 ---------- */
+    /* ---------- PPT 配图格式转换：webp 转成 PowerPoint / WPS 都认的 jpg/png，避免老师打开没图 ---------- */
+    function pptxSafeMap(imgMap){
+      function loadEl(src){
+        return new Promise(function(res,rej){
+          var im=new Image();
+          im.onload=function(){ res(im); };
+          im.onerror=function(){ rej(new Error("img load failed")); };
+          im.src=src;
+        });
+      }
+      var out={};
+      var jobs=Object.keys(imgMap).map(function(k){
+        var v=imgMap[k];
+        if(typeof v!=="string" || v.indexOf("data:image/webp")!==0){ out[k]=v; return Promise.resolve(); }
+        return loadEl(v).then(function(im){
+          var cv=document.createElement("canvas");
+          cv.width=im.naturalWidth||im.width; cv.height=im.naturalHeight||im.height;
+          cv.getContext("2d").drawImage(im,0,0);
+          out[k]=(k.indexOf("sticker")>=0) ? cv.toDataURL("image/png") : cv.toDataURL("image/jpeg",0.88);
+        }).catch(function(){ out[k]=v; });
+      });
+      return Promise.all(jobs).then(function(){ return out; });
+    }
+
+    /* ---------- 手做定版《忆读书》PPT：与网页版 15 页同内容、同配图（整页卡通背景 + 每页贴纸） ---------- */
     function buildHandmadePptx(imgMap){
       var pptx=new window.PptxGenJS();
       pptx.defineLayout({name:"WIDE", width:13.33, height:7.5});
@@ -2157,109 +2209,223 @@
       pptx.title="《忆读书》手做定版卡通互动课件";
       var FONT="Microsoft YaHei";
       var RR=(pptx.ShapeType && pptx.ShapeType.roundRect) || "roundRect";
+      var RECT=(pptx.ShapeType && pptx.ShapeType.rect) || "rect";
       var INK="26303A", SOFT="5C5344", RED="B03A2E", TEAL="1F5F56", GOLD="C79A3B",
           CARDF="FFFDF7", CARDL="DDD0B8", WHITE="FFFFFF";
-      var BGS=["DFF2FF","EAF7FF","FFF6E8","FFF3E0","EAF7FF","FFF6E8","EAF7FF","FFF3E0","FFF6E8","FFF6E8","FFF3E0","FFF6E8","EAF7FF","FFF3E0","FFF6E8"];
-      var STICKERS=["sticker-fox","sticker-panda","sticker-books","sticker-fox","sticker-books","sticker-owl","sticker-owl","sticker-fox","sticker-books","sticker-panda","sticker-fox","sticker-books","sticker-owl","sticker-panda","sticker-panda"];
-      var n=0;
-      function base(kicker,heading,note){
-        var sl=pptx.addSlide(); n++;
-        sl.background={color:BGS[(n-1)%BGS.length]};
+      /* 与网页版逐页相同的背景图：cover=封面图 class=教室 lib=图书馆 pattern=花纹 */
+      var BGFILE={cover:"bg-cover", class:"bg-classroom", lib:"bg-library", pattern:"bg-pattern"};
+      var STK={fox:"sticker-fox", panda:"sticker-panda", books:"sticker-books", owl:"sticker-owl"};
+      function bgImg(sl,key){
+        var d=imgMap["assets/"+BGFILE[key]+".webp"];
+        if(d) sl.addImage({data:d, x:0, y:0, w:13.33, h:7.5, sizing:{type:"cover", w:13.33, h:7.5}});
+        /* 像网页版一样压一层半透明白纱，保证文字清楚、图也看得见 */
+        sl.addShape(RECT, {x:0, y:0, w:13.33, h:7.5, fill:{color:"FDFAF2", transparency:22}});
+      }
+      function base(kicker,heading,note,bgKey,sticker){
+        var sl=pptx.addSlide();
+        sl.background={color:"FFF6E8"};
+        bgImg(sl,bgKey);
         sl.addText(kicker, {x:0.6,y:0.3,w:9.5,h:0.4,fontFace:FONT,fontSize:13,bold:true,color:RED,charSpacing:3});
-        sl.addText(heading, {x:0.6,y:0.72,w:11.2,h:0.95,fontFace:FONT,fontSize:27,bold:true,color:INK});
-        var st=imgMap["assets/"+STICKERS[(n-1)%STICKERS.length]+".webp"];
-        if(st) sl.addImage({data:st, x:12.05, y:0.28, w:0.95, h:0.95, rounding:true});
+        sl.addText(heading, {x:0.6,y:0.72,w:11.2,h:0.95,fontFace:FONT,fontSize:26,bold:true,color:INK});
+        var st=imgMap["assets/"+STK[sticker]+".webp"];
+        if(st) sl.addImage({data:st, x:12.0, y:0.25, w:1.0, h:1.0, rounding:true});
         if(note) sl.addNotes(note);
         return sl;
       }
-      function body(sl,text,y,size,w){
-        sl.addText(text, {x:0.6,y:y||1.85,w:w||11.9,h:4.6,fontFace:FONT,fontSize:size||17,color:INK,lineSpacingMultiple:1.4,valign:"top"});
+      function body(sl,text,y,size,w,x,h){
+        sl.addText(text, {x:x||0.6, y:y||1.85, w:w||11.9, h:h||4.4, fontFace:FONT, fontSize:size||17, color:INK, lineSpacingMultiple:1.4, valign:"top"});
       }
-      function card(sl,x,y,w,h,head,text,fill){
+      function card(sl,x,y,w,h,head,text,fill,linkSlide){
         var runs=[];
-        if(head) runs.push({text:head+"\n", options:{fontSize:16,bold:true,color:TEAL}});
-        runs.push({text:text, options:{fontSize:13.5}});
+        function run(t,o){ if(linkSlide) o.hyperlink={slide:linkSlide}; runs.push({text:t, options:o}); }
+        if(head) run(head+"\n", {fontSize:16,bold:true,color:TEAL});
+        run(text, {fontSize:13.5});
+        if(linkSlide) run("\n点一点看详解 →", {fontSize:12,bold:true,color:GOLD});
         sl.addText(runs, {x:x,y:y,w:w,h:h,shape:RR,rectRadius:0.12,fill:{color:fill||CARDF},line:{color:CARDL,width:1.25},fontFace:FONT,color:INK,valign:"top",margin:0.15});
       }
-      /* 1 封面 */
-      var s1=base("第八单元 · 读书","忆读书 · 冰心","手做定版第 1 页：封面。");
-      s1.addText("“读书是我生命中最大的快乐。”　统编版五年级上册 · 第 24 课 · 课时 45 分钟 · 课型 叙事散文",
-        {x:0.6,y:1.8,w:11.9,h:0.6,fontFace:FONT,fontSize:17,color:TEAL});
-      if(imgMap["assets/bg-cover.webp"]) s1.addImage({data:imgMap["assets/bg-cover.webp"], x:0.67, y:2.6, w:12, h:4.3, sizing:{type:"cover", w:12, h:4.3}});
+      /* 网页版每页底部都有的金色提示条，PPT 版同样印在页上（不只藏备注） */
+      function noteBar(sl,text){
+        sl.addText(text, {x:0.6,y:6.5,w:12.13,h:0.76,shape:RR,rectRadius:0.1,fill:{color:"FFF8E6"},line:{color:GOLD,width:1.25,dashType:"dash"},fontFace:FONT,fontSize:12.5,color:"7A5C14",valign:"middle",margin:0.12});
+      }
+      /* 详解页页码：正文固定 15 页，详解页从第 16 页起依次排——生字 16–28、词语 29–43、多音字 44–47、名著 48–51、抢答对/错页 52–63。
+         正文卡片上的超链接直接写这些页码，所以详解页必须在正文之后按这个顺序逐页生成，一页都不能错位 */
+      var D_CHAR=16, D_WORD=29, D_POLY=44, D_BOOK=48, D_QUIZ=52;
+      /* 详解页左下角「← 返回」：放映模式下点它，跳回点进来的那一页 */
+      function backBtn(sl,parentNo){
+        sl.addText([{text:"← 返回", options:{hyperlink:{slide:parentNo}}}],
+          {x:0.6, y:6.35, w:1.9, h:0.65, shape:RR, rectRadius:0.3, fill:{color:TEAL}, fontFace:FONT, fontSize:15, bold:true, color:WHITE, align:"center", valign:"middle"});
+      }
+      function detailSlide(kicker,heading,bgKey,sticker,parentNo){
+        var sl=base(kicker,heading,null,bgKey,sticker);
+        backBtn(sl,parentNo);
+        return sl;
+      }
+      /* 1 封面：整页封面图 + 大标题，和网页版一样 */
+      var s1=pptx.addSlide();
+      s1.background={color:"DFF2FF"};
+      var cov=imgMap["assets/bg-cover.webp"];
+      if(cov) s1.addImage({data:cov, x:0, y:0, w:13.33, h:7.5, sizing:{type:"cover", w:13.33, h:7.5}});
+      s1.addShape(RECT, {x:0, y:0, w:13.33, h:3.6, fill:{color:WHITE, transparency:24}});
+      var fx=imgMap["assets/sticker-fox.webp"], pd=imgMap["assets/sticker-panda.webp"];
+      if(fx) s1.addImage({data:fx, x:0.45, y:0.35, w:1.5, h:1.5, rounding:true});
+      if(pd) s1.addImage({data:pd, x:11.35, y:0.35, w:1.55, h:1.55, rounding:true});
+      s1.addText("第八单元 · 读书", {x:5.32, y:0.3, w:2.7, h:0.52, shape:RR, rectRadius:0.26, fill:{color:RED}, fontFace:FONT, fontSize:13, bold:true, color:WHITE, align:"center", valign:"middle", charSpacing:2});
+      s1.addText("忆读书", {x:1.67, y:0.92, w:10, h:1.5, fontFace:FONT, fontSize:63, bold:true, color:INK, align:"center", charSpacing:6});
+      s1.addText("冰 心", {x:4.67, y:2.48, w:4, h:0.5, fontFace:FONT, fontSize:19, color:SOFT, align:"center", charSpacing:10});
+      s1.addText("“读书是我生命中最大的快乐。”", {x:2.67, y:3.02, w:8, h:0.55, fontFace:FONT, fontSize:17, bold:true, color:TEAL, align:"center"});
+      [["统编版五年级上册 · 第 24 课",2.02,3.7],["课时 45 分钟",5.92,2.2],["课型 叙事散文",8.32,2.2]].forEach(function(m){
+        s1.addText(m[0], {x:m[1], y:3.85, w:m[2], h:0.55, shape:RR, rectRadius:0.27, fill:{color:WHITE, transparency:12}, line:{color:GOLD, width:1.25}, fontFace:FONT, fontSize:13, bold:true, color:"7A5C14", align:"center", valign:"middle"});
+      });
+      s1.addText("上课用法：请先进入放映模式（按 F5，或点“幻灯片放映”开始），再点生字、词语、多音字、名著封面卡片，就能跳到详解页；点详解页左下角「← 返回」回到原页。编辑模式下点不动。投票、钓鱼游戏、翻卡计分是网页版才有的玩法，这个 PPT 里没有。",
+        {x:1.17, y:6.42, w:11, h:0.85, shape:RR, rectRadius:0.2, fill:{color:WHITE, transparency:8}, fontFace:FONT, fontSize:11.5, color:INK, align:"center", valign:"middle", lineSpacingMultiple:1.3});
+      s1.addNotes("手做定版第 1 页：封面。");
       /* 2 投票 */
-      var s2=base("情境导入 · 0–4 分钟","先来投个票：你最爱读哪一类书？","教师引导：冰心七岁就迷上了《三国演义》。今天跟着她回忆一段读书的童年。");
+      var s2=base("情境导入 · 0–4 分钟","先来投个票：你最爱读哪一类书？","教师引导：冰心七岁就迷上了《三国演义》。今天我们就跟着她，回忆一段“读书的童年”，看看她是怎样一步步爱上读书的。","class","panda");
       ["📖 故事小说","🚀 科普百科","🎨 漫画绘本","🏯 历史名著"].forEach(function(x,i){
-        card(s2, 0.6+(i%2)*6.1, 2.0+Math.floor(i/2)*1.7, 5.8, 1.35, "", x+"　（　）票");
+        card(s2, 0.6+(i%2)*6.1, 1.95+Math.floor(i/2)*1.55, 5.8, 1.3, "", x+"　（　）票");
       });
-      body(s2,"举手太慢啦——请每位同学点选一项，全班的选择马上汇成图表。看看我们班的“阅读口味”和冰心奶奶小时候像不像。",5.6,15);
-      /* 3 作者 */
-      var s3=base("作者名片 · 4–8 分钟","认识冰心奶奶：看照片，听故事","互动：看完照片先猜一猜，这位奶奶年轻时最爱读什么书？视频链接在网页版里可直接点开（Bilibili 课文精讲、央视网冰心文学馆）。");
-      if(imgMap["assets/bingxin-real.jpg"]) s3.addImage({data:imgMap["assets/bingxin-real.jpg"], x:0.6, y:1.9, w:3.4, h:4.4, sizing:{type:"cover", w:3.4, h:4.4}});
-      s3.addText("冰心晚年伏案写作（真实照片）", {x:0.6,y:6.4,w:3.4,h:0.4,fontFace:FONT,fontSize:11.5,color:SOFT,align:"center"});
-      body(s3,"冰心（1900—1999），原名谢婉莹，福建长乐人，中国现代著名作家、诗人、翻译家、儿童文学作家。代表作有诗集《繁星》《春水》，散文集《寄小读者》，还有孩子们爱读的《小橘灯》。\n\n她活了 99 岁，读书读了一辈子。这篇《忆读书》写于她晚年，是她把一生的读书经验，专门讲给小朋友们听的。笔名“冰心”出自唐诗“一片冰心在玉壶”——心像玉壶里的冰一样纯洁清澈。",1.95,16.5,8.6);
-      /* 4 生字 */
+      body(s2,"举手太慢啦——请每位同学点选一项，全班的选择马上汇成图表。看看我们班的“阅读口味”和冰心奶奶小时候像不像。",5.3,15,11.9,0.6,0.7);
+      noteBar(s2,"教师引导：冰心七岁就迷上了《三国演义》。今天我们就跟着她，回忆一段“读书的童年”。");
+      /* 3 作者：真实照片 + 生平 + 两个视频链接，和网页版一样 */
+      var s3=base("作者名片 · 4–8 分钟","认识冰心奶奶：看照片，听故事","互动：看完照片先猜一猜，这位奶奶年轻时最爱读什么书？再播放精讲视频的开头一分钟，带着问题走进课文。","lib","books");
+      if(imgMap["assets/bingxin-real.jpg"]) s3.addImage({data:imgMap["assets/bingxin-real.jpg"], x:0.6, y:1.9, w:3.4, h:4.2, sizing:{type:"cover", w:3.4, h:4.2}});
+      s3.addText("冰心晚年伏案写作（真实照片）", {x:0.6,y:6.14,w:3.4,h:0.32,fontFace:FONT,fontSize:11,color:SOFT,align:"center"});
+      body(s3,"冰心（1900—1999），原名谢婉莹，福建长乐人，中国现代著名作家、诗人、翻译家、儿童文学作家。代表作有诗集《繁星》《春水》，散文集《寄小读者》，还有孩子们爱读的《小橘灯》。\n\n她活了 99 岁，读书读了一辈子。这篇《忆读书》写于她晚年，是她把一生的读书经验，专门讲给小朋友们听的。笔名“冰心”出自唐诗“一片冰心在玉壶”——心像玉壶里的冰一样纯洁清澈。",1.95,16,8.45,4.3,2.9);
+      s3.addText([
+        {text:"▶ 视频 · 《忆读书》课文精讲（Bilibili，需联网）\n", options:{fontSize:13, bold:true, color:RED, hyperlink:{url:"https://www.bilibili.com/en/video/BV15pTLzuEZG/"}}},
+        {text:"▶ 视频 · 纪念冰心诞辰 125 周年 · 走进冰心文学馆（央视网，需联网）", options:{fontSize:13, bold:true, color:RED, hyperlink:{url:"https://local.cctv.com/2025/10/30/ARTIpUZoNKSoRGUYsCPdVt22251030.shtml"}}}
+      ], {x:4.3, y:5.05, w:8.45, h:1.15, fontFace:FONT, lineSpacingMultiple:1.5, valign:"top"});
+      noteBar(s3,"互动：看完照片先猜一猜：这位奶奶年轻时最爱读什么书？再播放精讲视频的开头一分钟。");
+      /* 4 生字：13 个字 + 组词速览印在页上，详解在备注 */
       var s4=base("字词闯关 · 一 · 8–13 分钟","生字地图：本课要会写的 13 个字，点哪个学哪个",
-        HM_CHARS.map(function(it){ return it.c+"（"+it.py+"）："+it.words+"｜"+it.sent+"｜"+it.tip; }).join("\n"));
+        HM_CHARS.map(function(it){ return it.c+"（"+it.py+"）："+it.words+"｜"+it.sent+"｜"+it.tip; }).join("\n"),"pattern","fox");
       HM_CHARS.forEach(function(it,i){
-        s4.addText(it.c+"\n"+it.py, {x:0.6+(i%7)*1.78, y:2.0+Math.floor(i/7)*1.9, w:1.6, h:1.6, shape:RR, rectRadius:0.16,
-          fill:{color:TEAL}, fontFace:FONT, fontSize:19, bold:true, color:WHITE, align:"center", valign:"middle"});
+        s4.addText([
+          {text:it.c+"\n", options:{fontSize:21, bold:true, color:WHITE, hyperlink:{slide:D_CHAR+i}}},
+          {text:it.py, options:{fontSize:12.5, color:WHITE, hyperlink:{slide:D_CHAR+i}}}
+        ], {x:0.6+(i%7)*1.78, y:1.95+Math.floor(i/7)*1.62, w:1.6, h:1.45, shape:RR, rectRadius:0.16,
+          fill:{color:TEAL}, fontFace:FONT, align:"center", valign:"middle"});
       });
-      body(s4,"每个字的组词、课文原句和书写贴士都写在这一页的备注里；网页版里点任意一个字，详解立刻出现。全部点亮才算过关！",6.0,14.5);
-      /* 5 会认字 + 词语 */
+      body(s4,"组词速览："+HM_CHARS.map(function(it){ return it.c+"（"+it.words.split(" · ")[0]+"）"; }).join("　")
+        +"\n放映模式下点任意一个字，就跳到它的详解页：组词、课文原句、书写贴士全在那儿（这一页的备注里也有一份）。",5.3,13,11.9,0.6,1.5);
+      /* 5 会认字 + 词语：15 个词语的意思直接印在页上（短句），全文在备注 */
       var s5=base("字词闯关 · 二 · 13–17 分钟","会认字补充 + 词语加油站（15 个词语）",
-        HM_WORDS.map(function(it){ return it.w+"："+it.m; }).join("\n"));
-      body(s5,"会认字："+HM_REN.map(function(it){ return it.c+"（"+it.py+" · "+it.w+"）"; }).join("　")+"\n\n词语表："+HM_WORDS.map(function(it){ return it.w; }).join(" · ")+"\n\n15 个词语的意思逐条写在这一页的备注里；网页版里点词语，意思马上出现。",1.95,16);
-      /* 6 多音字 */
-      var s6=base("字词闯关 · 三 · 17–20 分钟","多音字四兄弟：传、着、卷、兴，点开看读音","易错提醒：《水浒传》的“传”读 zhuàn；“读万卷书”的“卷”读 juàn；“兴趣”的“兴”读 xìng，“兴亡”的“兴”读 xīng。");
-      HM_POLYS.forEach(function(it,i){
-        card(s6, 0.6+i*3.12, 2.0, 2.9, 3.6, it.c, it.rows.map(function(r){ return r[0]+"　"+r[1]; }).join("\n")+"\n"+it.note);
+        HM_WORDS.map(function(it){ return it.w+"："+it.m; }).join("\n"),"class","books");
+      body(s5,"会认字："+HM_REN.map(function(it){ return it.c+"（"+it.py+" · "+it.w+"）"; }).join("　")
+        +"\n词语表："+HM_WORDS.map(function(it){ return it.w; }).join(" · ")
+        +"\n下面每个词语都能点：放映模式下点任意一个，就跳到它的详解页看完整意思。",1.9,14,11.9,0.6,1.15);
+      HM_WORDS.forEach(function(it,i){
+        s5.addText([
+          {text:it.w+"：", options:{bold:true, color:TEAL, hyperlink:{slide:D_WORD+i}}},
+          {text:it.m.split("。")[0], options:{hyperlink:{slide:D_WORD+i}}}
+        ], {x:0.6+(i%3)*4.15, y:3.2+Math.floor(i/3)*0.68, w:3.85, h:0.58, shape:RR, rectRadius:0.12,
+          fill:{color:CARDF}, line:{color:CARDL, width:1.25}, fontFace:FONT, fontSize:11, color:INK, valign:"middle", margin:0.08});
       });
-      /* 7 抢答 */
+      /* 6 多音字 */
+      var s6=base("字词闯关 · 三 · 17–20 分钟","多音字四兄弟：传、着、卷、兴，点开看读音","易错提醒：《水浒传》的“传”读 zhuàn；“读万卷书”的“卷”读 juàn；“兴趣”的“兴”读 xìng，“兴亡”的“兴”读 xīng。","pattern","owl");
+      HM_POLYS.forEach(function(it,i){
+        card(s6, 0.6+i*3.12, 1.95, 2.9, 3.5, it.c, it.rows.map(function(r){ return r[0]+"　"+r[1]; }).join("\n")+"\n"+it.note, null, D_POLY+i);
+      });
+      body(s6,"同一个字，换个场合就换个读音——对照课文里的原词读一读，读对了，再进入抢答赛！",5.62,13.5,11.9,0.6,0.6);
+      noteBar(s6,"易错提醒：《水浒传》的“传”读 zhuàn；“读万卷书”的“卷”读 juàn；“兴趣”的“兴”读 xìng，“兴亡”的“兴”读 xīng。");
+      /* 7 抢答：6 题分两栏印在页上，答案解析在备注 */
       var s7=base("字词闯关 · 四 · 20–23 分钟","多音字抢答赛（6 题）",
-        HM_QUIZ.map(function(it,i){ return "第 "+(i+1)+" 题："+it.q+" 答案："+it.opts[it.right]+"。"+it.why; }).join("\n"));
-      body(s7,HM_QUIZ.map(function(it,i){ return "第 "+(i+1)+" 题："+it.q+"　"+it.opts.join("　/　"); }).join("\n"),1.95,16.5);
+        HM_QUIZ.map(function(it,i){ return "第 "+(i+1)+" 题："+it.q+" 答案："+it.opts[it.right]+"。"+it.why; }).join("\n"),"class","owl");
+      function quizBlock(items,off,x){
+        items.forEach(function(it,j){
+          var qNo=off+j, y=1.95+j*1.52;
+          s7.addText("第 "+(qNo+1)+" 题："+it.q, {x:x, y:y, w:5.95, h:0.62, fontFace:FONT, fontSize:14.5, bold:true, color:INK, valign:"top"});
+          it.opts.forEach(function(op,k){
+            var target=D_QUIZ+qNo*2+(k===it.right?0:1);
+            s7.addText([{text:"AB"[k]+"．"+op, options:{hyperlink:{slide:target}}}],
+              {x:x+k*3.05, y:y+0.66, w:2.9, h:0.6, shape:RR, rectRadius:0.14, fill:{color:CARDF}, line:{color:CARDL, width:1.25}, fontFace:FONT, fontSize:13.5, color:INK, align:"center", valign:"middle"});
+          });
+        });
+      }
+      quizBlock(HM_QUIZ.slice(0,3), 0, 0.6);
+      quizBlock(HM_QUIZ.slice(3), 3, 6.8);
+      noteBar(s7,"玩法：全班一起喊出答案，再请一位同学上来点选项（放映模式下）——答对跳到“答对了”页，答错跳到“再想一想”页，解析都在跳转页上（本页备注里也有一份）。");
       /* 8 结构 */
-      var s8=base("整体感知 · 23–26 分钟","默读课文：全文可以分成哪三部分？","语文要素：本单元要学会根据需要梳理信息，把握内容要点。分清三部分，就是梳理的第一步。");
-      card(s8, 0.6, 2.0, 3.4, 3.4, "壹 · 第 1 自然段", "开篇点题：“读书是我生命中最大的快乐”，一句话引出下文的回忆。");
-      card(s8, 4.35, 2.0, 4.6, 3.4, "贰 · 第 2–10 自然段", "读书经历与体会：童年读书经历（2–8 段），后来的读书体会、怎样挑选和比较好书（9–10 段）。这是全文的主体。");
-      card(s8, 9.3, 2.0, 3.4, 3.4, "叁 · 第 11–12 自然段", "总结赠言：把多年读书感悟写出来送给儿童——“读书好，多读书，读好书。”");
-      /* 9 四大名著 */
-      var s9=base("梳理信息 · 一 · 26–30 分钟","冰心的书房：四本名著的真实封面","四本都是真实封面图，已打包进本文件。");
+      var s8=base("整体感知 · 23–26 分钟","默读课文：全文可以分成哪三部分？","语文要素：本单元要学会根据需要梳理信息，把握内容要点。分清三部分，就是梳理的第一步。","pattern","fox");
+      card(s8, 0.6, 1.95, 3.4, 3.3, "壹 · 第 1 自然段", "开篇点题：“读书是我生命中最大的快乐”，一句话引出下文的回忆。");
+      card(s8, 4.35, 1.95, 4.6, 3.3, "贰 · 第 2–10 自然段", "读书经历与体会：童年读书经历（2–8 段），后来的读书体会、怎样挑选和比较好书（9–10 段）。这是全文的主体。");
+      card(s8, 9.3, 1.95, 3.4, 3.3, "叁 · 第 11–12 自然段", "总结赠言：把多年读书感悟写出来送给儿童——“读书好，多读书，读好书。”");
+      noteBar(s8,"语文要素：本单元要学会“根据需要梳理信息，把握内容要点”。分清三部分，就是梳理的第一步。");
+      /* 9 四大名著：四本真实封面 */
+      var s9=base("梳理信息 · 一 · 26–30 分钟","冰心的书房：四本名著的真实封面","四本都是真实封面图，已打包进本文件。放映模式下点任意一本的封面或书名，就跳到这本书的详解页。","lib","books");
       HM_BOOKS.forEach(function(b,i){
         var x=0.6+i*3.12;
-        if(imgMap[b.img]) s9.addImage({data:imgMap[b.img], x:x, y:1.95, w:2.7, h:3.1, sizing:{type:"contain", w:2.7, h:3.1}});
-        s9.addText("《"+b.name+"》 "+b.auth, {x:x,y:5.15,w:2.9,h:0.45,fontFace:FONT,fontSize:13.5,bold:true,color:INK,align:"center"});
-        s9.addText(b.feel, {x:x,y:5.6,w:2.9,h:1.6,fontFace:FONT,fontSize:11,color:SOFT});
+        if(imgMap[b.img]) s9.addImage({data:imgMap[b.img], x:x, y:1.9, w:2.7, h:2.95, sizing:{type:"contain", w:2.7, h:2.95}, hyperlink:{slide:D_BOOK+i}});
+        s9.addText([{text:"《"+b.name+"》 "+b.auth, options:{hyperlink:{slide:D_BOOK+i}}}], {x:x,y:4.95,w:2.9,h:0.45,fontFace:FONT,fontSize:13.5,bold:true,color:INK,align:"center"});
+        s9.addText("冰心的感受："+b.feel, {x:x,y:5.42,w:2.9,h:1.6,fontFace:FONT,fontSize:10.5,color:SOFT});
       });
       /* 10 时间轴 */
-      var s10=base("梳理信息 · 二 · 30–33 分钟","冰心的读书时间轴：点一点年龄节点","互动：每点开一个节点，请一位同学用一句话复述这段经历。");
-      body(s10,HM_TL.map(function(it){ return "● "+it.t+"——"+it.b; }).join("\n"),1.95,15.5);
-      /* 11 经历表 */
-      var s11=base("梳理信息 · 三 · 33–36 分钟","读书经历表：先自己填，再对答案","方法点拨：圈画关键词句、分条列出、借助表格——这就是梳理信息的三件法宝，正好对应课后第 1 题。");
-      body(s11,["七岁 ｜ 《三国演义》 ｜ 一知半解，却津津有味，被故事深深吸引",
-        "十二三岁 ｜ 《红楼梦》 ｜ 对书中人物产生兴趣，开始自己品味",
-        "中年以后 ｜ 再读《红楼梦》 ｜ 有了全新认识，读出了小时候读不出的味道",
-        "1980 年后 ｜ 《封神榜》《荡寇志》与《西游记》《水浒传》比较着读 ｜ 学会挑选、比较，认清什么样的书是好书"].join("\n"),1.95,16.5);
+      var s10=base("梳理信息 · 二 · 30–33 分钟","冰心的读书时间轴：点一点年龄节点","互动：每点开一个节点，请一位同学用一句话复述这段经历。","lib","panda");
+      body(s10,HM_TL.map(function(it){ return "● "+it.t+"——"+it.b; }).join("\n"),1.95,15,11.9,0.6,4.3);
+      noteBar(s10,"互动：每点开一个节点，请一位同学用一句话复述这段经历——谁能把五个节点连起来讲成一个完整的故事？");
+      /* 11 经历表：真正的表格，和网页版一样 */
+      var s11=base("梳理信息 · 三 · 33–36 分钟","读书经历表：先自己填，再对答案","方法点拨：圈画关键词句、分条列出、借助表格——这就是梳理信息的三件法宝，正好对应课后第 1 题。","pattern","fox");
+      function th(t){ return {text:t, options:{bold:true, color:WHITE, fill:{color:TEAL}, fontFace:FONT, fontSize:13.5, valign:"middle"}}; }
+      function td(t){ return {text:t, options:{fontFace:FONT, fontSize:13, color:INK, fill:{color:CARDF}, valign:"middle"}}; }
+      var tblRows=[[th("时间"),th("读的书"),th("感受 / 收获")]].concat([
+        ["七岁","《三国演义》","一知半解，却津津有味，被故事深深吸引"],
+        ["十二三岁","《红楼梦》","对书中人物产生兴趣，开始自己品味"],
+        ["中年以后","再读《红楼梦》","有了全新认识，读出了小时候读不出的味道"],
+        ["1980 年后","《封神榜》《荡寇志》与《西游记》《水浒传》比较着读","学会挑选、比较，认清什么样的书是好书"]
+      ].map(function(r){ return r.map(td); }));
+      s11.addTable(tblRows, {x:0.6, y:1.95, w:12.13, colW:[2.0,4.4,5.73], rowH:[0.55,0.8,0.8,0.8,1.05], border:{pt:1, color:CARDL}});
+      noteBar(s11,"方法点拨：圈画关键词句、分条列出、借助表格——这就是“梳理信息”的三件法宝，正好对应课后第 1 题。");
       /* 12 好书标准 */
-      var s12=base("品读感悟 · 36–38 分钟","冰心眼里，什么样的书是“好书”？","教师提示：选书标准没有标准答案，重在言之有据。");
-      card(s12, 0.6, 2.0, 5.9, 3.2, "✅ 让人心动神移的书", "人物栩栩如生、个性鲜明，故事情节精彩，情感真实质朴——读起来放不下，读完还想读。如《三国演义》里的关羽、诸葛亮，《水浒传》里的林冲。");
-      card(s12, 6.85, 2.0, 5.9, 3.2, "❌ 让人索然无味的书", "情节烦琐，人物矫揉造作，词语只是堆砌——读着读着就心生厌倦。如她比较后放下的《封神榜》《荡寇志》。");
+      var s12=base("品读感悟 · 36–38 分钟","冰心眼里，什么样的书是“好书”？","教师提示：选书标准没有标准答案，重在言之有据。","lib","books");
+      card(s12, 0.6, 1.95, 5.9, 3.1, "✅ 让人心动神移的书", "人物栩栩如生、个性鲜明，故事情节精彩，情感真实质朴——读起来放不下，读完还想读。如《三国演义》里的关羽、诸葛亮，《水浒传》里的林冲。");
+      card(s12, 6.85, 1.95, 5.9, 3.1, "❌ 让人索然无味的书", "情节烦琐，人物矫揉造作，词语只是堆砌——读着读着就心生厌倦。如她比较后放下的《封神榜》《荡寇志》。");
+      body(s12,"小组讨论 2 分钟：用这把“尺子”量一量你最近读的一本书——它是好书吗？说出你的理由。",5.3,14.5,11.9,0.6,0.6);
+      noteBar(s12,"教师提示：选书标准没有标准答案，重在“言之有据”：能引用书中人物和情节来说明，就是好发言。");
       /* 13 辩论 */
-      var s13=base("思辨讨论 · 38–41 分钟","小小辩论会：“一知半解地读”，好不好？","结合阅读链接：叶圣陶、张天翼等作家小时候也是先读进去再慢慢懂的。");
-      card(s13, 0.6, 2.0, 5.9, 3.4, "正方：好！", "先被故事吸引，才会爱上读书；不懂的地方，长大重读自然会懂；冰心自己就是这样读《三国演义》的。　支持正方（　）票", TEAL==="1F5F56"?"E3EFE9":CARDF);
-      card(s13, 6.85, 2.0, 5.9, 3.4, "反方：不好！", "囫囵吞枣，容易误解书的意思；养成不求甚解的坏习惯；读书贵在思考，不能只看热闹。　支持反方（　）票", "FDF1EC");
+      var s13=base("思辨讨论 · 38–41 分钟","小小辩论会：“一知半解地读”，好不好？","结合阅读链接：叶圣陶、张天翼等作家小时候也是先读进去再慢慢懂的。","class","owl");
+      card(s13, 0.6, 1.95, 5.9, 3.5, "正方：好！", "先被故事吸引，才会爱上读书；不懂的地方，长大重读自然会懂；冰心自己就是这样读《三国演义》的。　支持正方（　）票", "E3EFE9");
+      card(s13, 6.85, 1.95, 5.9, 3.5, "反方：不好！", "囫囵吞枣，容易误解书的意思；养成不求甚解的坏习惯；读书贵在思考，不能只看热闹。　支持反方（　）票", "FDF1EC");
+      noteBar(s13,"结合“阅读链接”：叶圣陶、张天翼等作家小时候也是先“读”进去再慢慢懂的。辩论后请双方各派一名代表发言（课后第 2 题）。");
       /* 14 九字赠言 */
-      var s14=base("总结全文 · 41–43 分钟","九个字，三层意思","互动：全班齐读三遍，一遍比一遍慢——把这句话读进心里。");
+      var s14=base("总结全文 · 41–43 分钟","九个字，三层意思","互动：全班齐读三遍，一遍比一遍慢——把这句话读进心里。","pattern","panda");
       [["读书好","开卷有益。读书是生命中最大的快乐，能给人带来无穷的收获。"],
        ["多读书","博览群书。读得越多，眼界越宽，比较的眼光也越准。"],
        ["读好书","择善而读。要读对身心发展有益的书，学会挑选和比较。"]].forEach(function(x,i){
-        card(s14, 0.6+i*4.15, 2.0, 3.85, 2.8, x[0], x[1]);
+        card(s14, 0.6+i*4.15, 1.95, 3.85, 2.8, x[0], x[1]);
       });
-      body(s14,"这九个字，是冰心对自己一生读书的总结，也是对我们下一代的殷切期望。",5.2,16);
+      body(s14,"这九个字，是冰心对自己一生读书的总结，也是对我们下一代的殷切期望。",5.05,16,11.9,0.6,0.6);
+      noteBar(s14,"互动：全班齐读三遍，一遍比一遍慢——把这句话读进心里。");
       /* 15 护照 + 作业 */
-      var s15=base("拓展收尾 · 43–45 分钟","盖满你的“读书护照”","");
-      card(s15, 0.6, 2.0, 6.6, 3.6, "📘 我的读书护照", "这学期每完成一项阅读任务，就点亮一枚印章：\n○ 读完一本名著　○ 重读一本旧书　○ 比较两本书\n○ 分享读书方法　○ 做满一张经历表");
-      card(s15, 7.55, 2.0, 5.2, 3.6, "📝 课后作业", "1. 回顾、梳理自己搜集到的名人读书方法，填进表格（课后第 3 题）。\n2. 挑一种最适合自己的方法，坚持用它读完下一本书。\n3. 为下节课的“读书方法分享会”准备一个 1 分钟发言。");
+      var s15=base("拓展收尾 · 43–45 分钟","盖满你的“读书护照”","","lib","panda");
+      card(s15, 0.6, 1.95, 6.6, 3.6, "📘 我的读书护照", "这学期每完成一项阅读任务，就点亮一枚印章：\n○ 读完一本名著　○ 重读一本旧书　○ 比较两本书\n○ 分享读书方法　○ 做满一张经历表");
+      card(s15, 7.55, 1.95, 5.2, 3.6, "📝 课后作业", "1. 回顾、梳理自己搜集到的名人读书方法，填进表格（课后第 3 题）。\n2. 挑一种最适合自己的方法，坚持用它读完下一本书。\n3. 为下节课的“读书方法分享会”准备一个 1 分钟发言。");
+      var ow=imgMap["assets/sticker-owl.webp"];
+      if(ow) s15.addImage({data:ow, x:11.75, y:6.3, w:0.95, h:0.95, rounding:true});
+      /* ===== 详解页（第 16 页起，必须严格按 D_CHAR / D_WORD / D_POLY / D_BOOK / D_QUIZ 的页码顺序生成） ===== */
+      HM_CHARS.forEach(function(it){
+        var sl=detailSlide("生字详解 · 点左下角返回生字地图","「"+it.c+"」 "+it.py,"pattern","fox",4);
+        sl.addText(it.c, {x:0.6, y:1.95, w:2.6, h:2.6, shape:RR, rectRadius:0.2, fill:{color:TEAL}, fontFace:FONT, fontSize:54, bold:true, color:WHITE, align:"center", valign:"middle"});
+        body(sl,"组词："+it.words+"\n"+it.sent+"\n"+it.tip, 2.0, 17, 8.6, 3.6, 3.6);
+      });
+      HM_WORDS.forEach(function(it){
+        var sl=detailSlide("词语详解 · 点左下角返回词语页","词语："+it.w,"class","books",5);
+        body(sl,it.w+"："+it.m, 2.1, 20, 11.9, 0.6, 3.2);
+      });
+      HM_POLYS.forEach(function(it){
+        var sl=detailSlide("多音字详解 · 点左下角返回四兄弟页","多音字：「"+it.c+"」","pattern","owl",6);
+        body(sl, it.rows.map(function(r){ return r[0]+" —— "+r[1]; }).join("\n")+"\n"+it.note, 2.0, 19, 11.9, 0.6, 3.4);
+      });
+      HM_BOOKS.forEach(function(b){
+        var sl=detailSlide("名著详解 · 点左下角返回书房页","《"+b.name+"》 "+b.auth,"lib","books",9);
+        if(imgMap[b.img]) sl.addImage({data:imgMap[b.img], x:0.6, y:1.95, w:3.1, h:3.6, sizing:{type:"contain", w:3.1, h:3.6}});
+        body(sl,"冰心的感受："+b.feel, 2.1, 18, 8.2, 4.1, 3.4);
+      });
+      HM_QUIZ.forEach(function(it,i){
+        var ok=detailSlide("抢答揭晓 · 点左下角返回抢答赛","第 "+(i+1)+" 题：答对了！","class","owl",7);
+        body(ok, it.q+"\n正确答案："+it.opts[it.right]+"\n"+it.why, 2.0, 18, 11.9, 0.6, 3.4);
+        var no=detailSlide("抢答揭晓 · 点左下角返回抢答赛","第 "+(i+1)+" 题：再想一想","class","owl",7);
+        body(no, it.q+"\n小提示："+it.why.replace(/^对啦！/,""), 2.0, 18, 11.9, 0.6, 3.4);
+      });
       return pptx;
     }
 
@@ -2404,12 +2570,21 @@
     $("#pptxBtn").addEventListener("click", function(){
       if(!deckData){ toast("先生成一份课件，再下载 PPT 版"); return; }
       if(!window.PptxGenJS){ toast("PPT 生成组件没加载出来，请检查网络后刷新页面再试"); return; }
-      toast("正在生成 PPT 版（卡通版 · 点卡跳转），稍等一下…");
+      toast("正在生成 PPT 版（卡通版 · 每页配图），稍等一下…");
       loadArtMap().then(function(imgMap){
-        var pptx=buildPptx(imgMap);
+        /* 配图没加载出来时必须出声提醒，不能再悄悄生成一份没图的 PPT */
+        var core=["assets/bg-cover.webp","assets/bg-classroom.webp","assets/bg-library.webp","assets/bg-pattern.webp",
+          "assets/bingxin-real.jpg","assets/book-sanguo.jpg","assets/book-shuihu.jpg","assets/book-honglou.jpg","assets/book-xiyou.jpg",
+          "assets/sticker-fox.webp","assets/sticker-panda.webp","assets/sticker-books.webp","assets/sticker-owl.webp"];
+        var missing=core.filter(function(k){ return !imgMap[k]; });
+        if(missing.length) toast("提醒：有 "+missing.length+" 张配图没加载出来，这份 PPT 会缺图——请在联网状态下刷新页面，再点一次下载");
+        /* webp 转成 PowerPoint / WPS 都认的格式再打包，老师那边才不会打开没图 */
+        return pptxSafeMap(imgMap);
+      }).then(function(safeMap){
+        var pptx=buildPptx(safeMap);
         return pptx.writeFile({fileName:deckData.topic.title+"-卡通互动课件.pptx"});
       }).then(function(){
-        toast("PPT 版已下载：在 PowerPoint / WPS 里能改字换图，放映时点卡跳详解、点返回回原页");
+        toast("PPT 版已下载：15 页正文 + 详解页；放映模式下点生字、词语、多音字、封面卡片跳详解，点「← 返回」回原页");
       }).catch(function(){
         toast("PPT 生成失败，请重试；网页版不受影响");
       });
