@@ -2569,6 +2569,18 @@
     }
     $("#pptxBtn").addEventListener("click", function(){
       if(!deckData){ toast("先生成一份课件，再下载 PPT 版"); return; }
+      /* 手做定版《忆读书》：直接下载已生成好的 63 页 PPT，不再现场生成。
+         现场生成要在手机浏览器里先解 22 张配图、再现场拼 63 页、最后靠 blob 触发下载——
+         iPhone 自带浏览器经常悄悄吞掉这种大 blob 下载，点了像没反应，这就是之前“下载 PPT 没反应”的原因。
+         直链下载走浏览器自己的下载通道，点下去就开始下，不依赖 PptxGenJS 和 CDN。 */
+      if(deckData.handmade){
+        var url="https://jerryatas7-jpg.github.io/yi-du-shu-ke-jian/yi-du-shu-ke-jian-63.pptx";
+        var a=document.createElement("a");
+        a.href=url; a.download="忆读书-卡通互动课件.pptx";
+        document.body.appendChild(a); a.click(); a.remove();
+        toast("已开始下载《忆读书》PPT：63 页、约 20MB，请到浏览器或文件 App 的“下载”里查看；如果没开始下，请检查网络后刷新页面再点一次");
+        return;
+      }
       if(!window.PptxGenJS){ toast("PPT 生成组件没加载出来，请检查网络后刷新页面再试"); return; }
       toast("正在生成 PPT 版（卡通版 · 每页配图），稍等一下…");
       loadArtMap().then(function(imgMap){
