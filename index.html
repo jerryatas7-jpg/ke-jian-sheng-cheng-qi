@@ -1,0 +1,2462 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="light dark" />
+    <link rel="icon" href="data:," />
+    <title>课件一键生成器</title>
+    <style>
+      :root{
+        --bg:#edf1ee;
+        --panel:#ffffff;
+        --panel-2:#f6f8f6;
+        --ink:#1d2a24;
+        --ink-soft:#4c5d54;
+        --line:#d3ddd6;
+        --accent:#0e5c4d;
+        --accent-ink:#ffffff;
+        --gold:#b8892e;
+        --gold-soft:#f3e8cf;
+        --danger:#b3372c;
+        --ok:#1c7a3f;
+        --stage-bg:#fdfdfa;
+        --stage-ink:#20302a;
+        --radius:14px;
+        --shadow:0 10px 30px rgba(20,40,32,.10);
+      }
+      @media (prefers-color-scheme: dark){
+        :root{
+          --bg:#0f1512;
+          --panel:#18211c;
+          --panel-2:#1f2a23;
+          --ink:#e9f0ea;
+          --ink-soft:#a9bcb0;
+          --line:#33443a;
+          --accent:#3fae94;
+          --accent-ink:#0c1712;
+          --gold:#d3a94f;
+          --gold-soft:#3a3220;
+          --stage-bg:#131c17;
+          --stage-ink:#e9f0ea;
+          --shadow:0 10px 30px rgba(0,0,0,.45);
+        }
+      }
+      *{box-sizing:border-box}
+      html{scroll-behavior:smooth}
+      body{
+        margin:0;background:var(--bg);color:var(--ink);
+        font-family:"Noto Sans SC",system-ui,-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;
+        line-height:1.55;
+      }
+      button,[role="button"],select,input,summary{min-height:2.5rem}
+      button{font:inherit;cursor:pointer}
+      :focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+
+      .wrap{max-width:1240px;margin:0 auto;padding:20px 16px 56px}
+
+      /* ---------- intro strip ---------- */
+      .intro{display:flex;flex-wrap:wrap;gap:14px;align-items:flex-end;justify-content:space-between;margin:6px 0 18px}
+      .intro h1{
+        font-family:"Noto Serif SC",serif;font-weight:900;
+        font-size:clamp(26px,4.4vw,40px);line-height:1.2;margin:0 0 6px;letter-spacing:.01em;
+      }
+      .intro p{margin:0;color:var(--ink-soft);max-width:56ch;font-size:15px}
+      .stats{display:flex;gap:10px;flex-wrap:wrap}
+      .stat{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:8px 14px;min-width:96px}
+      .stat b{display:block;font-size:20px;line-height:1.15;font-family:"Noto Serif SC",serif}
+      .stat span{font-size:12px;color:var(--ink-soft)}
+
+      /* ---------- workspace ---------- */
+      .workspace{display:grid;grid-template-columns:348px minmax(0,1fr);gap:18px;align-items:start}
+      @media (max-width:960px){.workspace{grid-template-columns:1fr}}
+
+      .panel{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow)}
+      .controls{padding:18px;position:sticky;top:14px}
+      @media (max-width:960px){.controls{position:static}}
+      .controls h2,.side-note h2{font-family:"Noto Serif SC",serif;font-size:18px;margin:0 0 4px}
+      .controls .sub{color:var(--ink-soft);font-size:13px;margin:0 0 14px}
+      .field{margin-bottom:16px}
+      .field>label,.field .flabel{display:block;font-weight:700;font-size:13px;margin-bottom:8px}
+      .chips{display:flex;flex-wrap:wrap;gap:8px}
+      .chip{
+        border:1.5px solid var(--line);background:var(--panel-2);color:var(--ink);
+        border-radius:999px;padding:8px 14px;font-size:14px;font-weight:500;line-height:1;
+      }
+      .chip[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:var(--accent-ink);font-weight:700}
+      select,input[type="text"]{
+        width:100%;border:1.5px solid var(--line);border-radius:10px;background:var(--panel-2);
+        color:var(--ink);padding:9px 12px;font:inherit;font-size:15px;
+      }
+      .seg{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}
+      .seg .chip{border-radius:10px;text-align:center;padding:10px 6px}
+      .seg .chip small{display:block;font-weight:400;font-size:11px;opacity:.75;margin-top:3px}
+      .range-row{display:flex;align-items:center;gap:10px}
+      input[type="range"]{flex:1;accent-color:var(--accent);min-height:2.5rem}
+      .range-val{font-weight:700;min-width:64px;text-align:right;font-size:14px}
+      .gen-btn{
+        width:100%;border:none;border-radius:12px;background:var(--accent);color:var(--accent-ink);
+        font-size:17px;font-weight:900;padding:14px 16px;letter-spacing:.04em;
+      }
+      .gen-btn:active{transform:translateY(1px)}
+      .gen-tip{font-size:12px;color:var(--ink-soft);margin:10px 0 0;text-align:center}
+
+      /* ---------- stage ---------- */
+      .stage-col{min-width:0}
+      .stage-frame{padding:14px}
+      .stage-head{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;margin-bottom:12px}
+      .stage-title{font-weight:900;font-size:16px}
+      .stage-title span{color:var(--ink-soft);font-weight:500;font-size:13px;margin-left:8px}
+      .stage-tools{display:flex;gap:8px;flex-wrap:wrap}
+      .tool-btn{
+        border:1.5px solid var(--line);background:var(--panel-2);color:var(--ink);
+        border-radius:10px;padding:8px 13px;font-size:13.5px;font-weight:700;line-height:1;
+      }
+      .tool-btn[aria-pressed="true"]{background:var(--gold);border-color:var(--gold);color:#221a05}
+      .stage{
+        position:relative;border-radius:12px;overflow:hidden;background:var(--stage-bg);color:var(--stage-ink);
+        aspect-ratio:16/9;container-type:inline-size;border:1px solid var(--line);
+      }
+      .slide{
+        position:absolute;inset:0;padding:4.5cqw 5.5cqw;display:none;flex-direction:column;
+      }
+      .slide.on{display:flex}
+      .slide .kicker{font-size:1.9cqw;font-weight:700;letter-spacing:.22em;color:var(--gold);margin-bottom:1.2cqw}
+      .slide h3{font-family:"Noto Serif SC",serif;font-weight:900;font-size:4.6cqw;line-height:1.25;margin:0 0 2cqw}
+      .slide p,.slide li{font-size:2.6cqw;line-height:1.6}
+      .slide .lead{font-size:3cqw;line-height:1.55}
+      .slide ul{margin:0;padding-left:1.2em}
+      .slide .foot{margin-top:auto;font-size:1.9cqw;color:var(--ink-soft)}
+      .slide[data-editing="true"] [data-edit]{outline:1.5px dashed var(--gold);outline-offset:3px;border-radius:4px}
+
+      .slide.cover{justify-content:center;background:
+        radial-gradient(60cqw 34cqw at 88% -10%, var(--gold-soft), transparent 60%),
+        var(--stage-bg)}
+      .slide.cover h3{font-size:7.2cqw}
+      .slide.cover .meta{display:flex;gap:1.6cqw;flex-wrap:wrap;margin-top:2.4cqw}
+      .slide.cover .meta span{border:1.5px solid var(--gold);color:var(--gold);border-radius:999px;padding:.7cqw 1.8cqw;font-size:2.2cqw;font-weight:700}
+      .cover-art{position:absolute;right:4cqw;bottom:3cqw;width:26cqw;opacity:.9}
+
+      .cards{display:grid;grid-template-columns:repeat(3,1fr);gap:1.8cqw;margin-top:1cqw}
+      .cards.two{grid-template-columns:repeat(2,1fr)}
+      .mini-card{
+        border:1.5px solid var(--line);border-radius:1.6cqw;background:var(--panel-2);
+        padding:2cqw;font-size:2.4cqw;line-height:1.5;min-height:9cqw;
+      }
+      .mini-card b{display:block;font-size:2.8cqw;margin-bottom:.6cqw;color:var(--accent)}
+      .reveal-card{cursor:pointer;text-align:left;width:100%;color:inherit;font:inherit}
+      .reveal-card .back{display:none}
+      .reveal-card.flipped .front{display:none}
+      .reveal-card.flipped .back{display:block}
+      .reveal-card .tap{font-size:1.9cqw;color:var(--gold);font-weight:700}
+
+      .opt-list{display:flex;flex-direction:column;gap:1.4cqw;margin-top:1cqw}
+      .opt{
+        text-align:left;border:1.5px solid var(--line);background:var(--panel-2);color:inherit;
+        border-radius:1.4cqw;padding:1.6cqw 2cqw;font-size:2.6cqw;font-weight:500;width:100%;
+      }
+      .opt.right{border-color:var(--ok);background:rgba(28,122,63,.12);font-weight:700}
+      .opt.wrong{border-color:var(--danger);background:rgba(179,55,44,.10)}
+      .feedback{margin-top:1.6cqw;font-size:2.4cqw;font-weight:700;min-height:3.4cqw}
+      .feedback.ok{color:var(--ok)} .feedback.no{color:var(--danger)}
+      .hint-btn{align-self:flex-start;border:1.5px dashed var(--gold);background:transparent;color:var(--gold);border-radius:999px;padding:.8cqw 2cqw;font-size:2.1cqw;font-weight:700}
+      .hint-text{font-size:2.3cqw;color:var(--ink-soft);margin-top:1cqw}
+
+      .vote-row{display:grid;grid-template-columns:1fr 1fr;gap:1.8cqw;margin-top:1cqw}
+      .vote-btn{border:1.5px solid var(--line);background:var(--panel-2);color:inherit;border-radius:1.6cqw;padding:2.2cqw;font-size:2.8cqw;font-weight:700}
+      .vote-bar{height:2.2cqw;border-radius:999px;background:var(--line);overflow:hidden;margin-top:1cqw}
+      .vote-fill{height:100%;background:var(--accent);width:50%;transition:width .4s ease}
+      .vote-count{font-size:2.2cqw;color:var(--ink-soft);margin-top:1cqw}
+
+      .sort-list{display:flex;flex-wrap:wrap;gap:1.4cqw;margin-top:1.2cqw}
+      .sort-item{border:1.5px solid var(--line);background:var(--panel-2);color:inherit;border-radius:999px;padding:1.2cqw 2.2cqw;font-size:2.4cqw;font-weight:600}
+      .sort-item.done{border-color:var(--ok);background:rgba(28,122,63,.13);opacity:.75}
+      .sort-item.shake{border-color:var(--danger)}
+      .sort-progress{font-size:2.2cqw;color:var(--ink-soft);margin-top:1.4cqw}
+
+      .blank-line{font-size:3.2cqw;line-height:2}
+      .blank{
+        display:inline-block;min-width:9cqw;text-align:center;border:none;border-bottom:.45cqw solid var(--gold);
+        background:transparent;color:var(--gold);font:inherit;font-weight:900;cursor:pointer;padding:0 .6cqw;
+      }
+      .blank:not(.shown){color:transparent}
+      .blank:not(.shown)::after{content:"？？";color:var(--ink-soft);font-size:2.4cqw}
+
+      .sum-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:1.8cqw;margin-top:1cqw}
+      .hw-list{display:grid;grid-template-columns:repeat(3,1fr);gap:1.8cqw;margin-top:1cqw}
+      @media (max-width:560px){
+        .cards,.sum-grid,.hw-list{grid-template-columns:1fr}
+        .slide{overflow-y:auto}
+      }
+      body.low .slide h3{font-size:5.6cqw}
+      body.low .slide p,body.low .slide li{font-size:3.2cqw}
+
+      .player-bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;margin-top:12px}
+      .nav-group{display:flex;gap:8px;align-items:center}
+      .nav-btn{
+        border:1.5px solid var(--line);background:var(--panel-2);color:var(--ink);border-radius:10px;
+        padding:9px 16px;font-weight:700;font-size:14px;line-height:1;
+      }
+      .nav-btn.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+      .nav-btn:disabled{opacity:.4;cursor:default}
+      .page-info{font-size:13.5px;color:var(--ink-soft);font-weight:700;min-width:74px;text-align:center}
+      .progress{height:8px;border-radius:999px;background:var(--line);overflow:hidden;margin-top:12px}
+      .progress>div{height:100%;background:var(--accent);width:0;transition:width .3s ease}
+      .thumb-row{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+      .thumb{
+        border:1.5px solid var(--line);background:var(--panel-2);color:var(--ink-soft);border-radius:8px;
+        font-size:12px;padding:7px 10px;line-height:1.2;max-width:150px;text-align:left;
+      }
+      .thumb[aria-current="true"]{border-color:var(--accent);color:var(--ink);font-weight:700;background:var(--panel)}
+
+      .dl-row{display:flex;flex-wrap:wrap;gap:10px;margin-top:14px}
+      .dl-btn{
+        border:none;border-radius:10px;padding:11px 18px;font-weight:900;font-size:14.5px;line-height:1;
+      }
+      .dl-btn.main{background:var(--gold);color:#221a05}
+      .dl-btn.ghost{background:var(--panel-2);border:1.5px solid var(--line);color:var(--ink)}
+      .toast{
+        position:fixed;left:50%;bottom:22px;transform:translateX(-50%) translateY(20px);opacity:0;
+        background:var(--ink);color:var(--bg);padding:11px 20px;border-radius:999px;font-size:14px;font-weight:700;
+        transition:all .25s ease;pointer-events:none;z-index:50;max-width:92vw;text-align:center;
+      }
+      .toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+
+      /* ---------- sections ---------- */
+      section.block{margin-top:34px}
+      .block-head{display:flex;flex-wrap:wrap;align-items:baseline;gap:10px;margin-bottom:14px}
+      .block-head h2{font-family:"Noto Serif SC",serif;font-size:24px;margin:0}
+      .block-head p{margin:0;color:var(--ink-soft);font-size:14px}
+      .lib-filters{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px}
+      .lib-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:12px}
+      .lib-card{
+        text-align:left;background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);
+        padding:14px;color:var(--ink);display:flex;flex-direction:column;gap:6px;width:100%;
+      }
+      .lib-card:hover{border-color:var(--accent)}
+      .lib-card .tag{align-self:flex-start;font-size:11.5px;font-weight:700;border-radius:999px;padding:3px 9px;background:var(--gold-soft);color:var(--gold)}
+      .lib-card b{font-size:16.5px;font-family:"Noto Serif SC",serif}
+      .lib-card span{font-size:12.5px;color:var(--ink-soft);line-height:1.5}
+      .lib-card .go{margin-top:auto;font-size:13px;font-weight:700;color:var(--accent)}
+      .gap-note{
+        margin-top:14px;background:var(--panel);border:1px dashed var(--gold);border-radius:var(--radius);
+        padding:13px 16px;font-size:13.5px;color:var(--ink-soft);
+      }
+      .gap-note b{color:var(--ink)}
+
+      .notes-grid{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+      @media (max-width:860px){.notes-grid{grid-template-columns:1fr}}
+      .side-note{padding:18px}
+      .side-note h2{margin-bottom:10px}
+      .rhythm{display:flex;flex-direction:column;gap:0}
+      .rhythm-row{display:grid;grid-template-columns:86px 1fr;gap:12px;padding:9px 0;border-bottom:1px dashed var(--line)}
+      .rhythm-row:last-child{border-bottom:none}
+      .rhythm-row b{font-size:13px;color:var(--accent)}
+      .rhythm-row div{font-size:13.5px}
+      .rhythm-row div span{color:var(--ink-soft);display:block;font-size:12.5px}
+      .pat-list{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+      @media (max-width:480px){.pat-list{grid-template-columns:1fr}}
+      .pat{border:1px solid var(--line);border-radius:10px;padding:10px 12px;background:var(--panel-2)}
+      .pat b{display:block;font-size:14px;margin-bottom:2px}
+      .pat span{font-size:12.5px;color:var(--ink-soft);line-height:1.45;display:block}
+      .tpl-list{display:flex;flex-direction:column;gap:12px;margin-top:4px}
+      .tpl{border-top:3px solid var(--gold);background:var(--panel-2);border-radius:0 0 10px 10px;padding:12px 14px}
+      .tpl b{font-size:15px}
+      .tpl p{margin:4px 0 0;font-size:13px;color:var(--ink-soft)}
+      footer{margin-top:36px;font-size:12.5px;color:var(--ink-soft);border-top:1px solid var(--line);padding-top:14px}
+      @media (prefers-reduced-motion: reduce){
+        html{scroll-behavior:auto}
+        .vote-fill,.progress>div{transition:none}
+      }
+
+      /* ---------- 卡通课件：放映区统一卡通风，每屏带配图 ---------- */
+      .stage{
+        --gold:#e8862e;--accent:#1f7a8c;--panel-2:#fff6e0;--line:#f2cf9a;
+        --ink-soft:#66788a;--stage-ink:#26303a;
+        background:#fffdf4;color:#26303a;
+      }
+      .slide{
+        background-color:#fffdf4;
+        background-image:
+          radial-gradient(rgba(232,134,46,.13) 1.1cqw, transparent 1.25cqw),
+          radial-gradient(rgba(94,178,230,.13) 1.1cqw, transparent 1.25cqw);
+        background-size:11cqw 11cqw, 13cqw 13cqw;
+        background-position:0 0, 5cqw 6cqw;
+      }
+      .slide.st-cover{background-color:#dff2ff}
+      .slide.st-lead{background-color:#eaf7ff}
+      .slide.st-cards{background-color:#fff3e0}
+      .slide.st-task{background-color:#f2fbec}
+      .slide.st-sort{background-color:#fdf0f5}
+      .slide.st-quiz{background-color:#fff8e1}
+      .slide.st-vote{background-color:#eef3ff}
+      .slide.st-blanks{background-color:#f3efff}
+      .slide.st-summary{background-color:#e9fbe7}
+      .slide.st-homework{background-color:#fff3e0}
+      .slide h3{font-family:"Noto Sans SC",system-ui,sans-serif}
+      .slide .foot{padding-right:22cqw}
+      .slide-art{
+        position:absolute;right:3cqw;bottom:2.6cqw;width:18.5cqw;aspect-ratio:1;object-fit:cover;
+        border-radius:2.4cqw;border:.55cqw solid #fff;box-shadow:0 1cqw 3cqw rgba(90,60,10,.25);
+        transform:rotate(2.5deg);pointer-events:none;
+        animation:artbob 5s ease-in-out infinite alternate;
+      }
+      .cover-banner{
+        width:100%;height:19cqw;object-fit:cover;margin-top:2.2cqw;
+        border-radius:2.2cqw;border:.55cqw solid #fff;box-shadow:0 1cqw 3cqw rgba(90,60,10,.22);
+      }
+      .slide.cover .meta span{background:rgba(255,255,255,.75)}
+      @keyframes artbob{from{transform:rotate(2.5deg) translateY(0)}to{transform:rotate(1deg) translateY(-.7cqw)}}
+      @media (prefers-reduced-motion: reduce){
+        .slide-art{animation:none}
+      }
+
+      /* ---------- 《忆读书》手做定版：15 页原样搬入，卡通背景 + 每页贴纸 ---------- */
+      .slide.hm{overflow-y:auto;background-size:cover;background-position:center}
+      .slide.hm::before{content:"";position:absolute;top:.6cqw;left:1cqw;width:7cqw;height:3cqw;opacity:.6;pointer-events:none;z-index:2;
+        background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='76' height='44' viewBox='0 0 76 44'%3E%3Cpath d='M14 4l2.6 7.4L24 14l-7.4 2.6L14 24l-2.6-7.4L4 14l7.4-2.6z' fill='%23c79a3b'/%3E%3Cpath d='M40 16l1.8 5.2L47 23l-5.2 1.8L40 30l-1.8-5.2L33 23l5.2-1.8z' fill='%23b03a2e'/%3E%3Cpath d='M62 6l1.8 5.2L69 13l-5.2 1.8L62 20l-1.8-5.2L55 13l5.2-1.8z' fill='%231f5f56'/%3E%3C/svg%3E") center/contain no-repeat}
+      .slide.hm-bg-pattern{background-image:linear-gradient(180deg,rgba(253,250,242,.90),rgba(253,250,242,.94)),url("assets/bg-pattern.webp")}
+      .slide.hm-bg-lib{background-image:linear-gradient(180deg,rgba(253,250,242,.88),rgba(253,250,242,.93)),url("assets/bg-library.webp")}
+      .slide.hm-bg-class{background-image:linear-gradient(180deg,rgba(253,250,242,.87),rgba(253,250,242,.93)),url("assets/bg-classroom.webp")}
+      .slide.hm-bg-cover{background-image:linear-gradient(180deg,rgba(253,250,242,.86) 0%,rgba(253,250,242,.62) 34%,rgba(253,250,242,.10) 62%,rgba(253,250,242,0) 80%),url("assets/bg-cover.webp");background-position:center bottom;align-items:center;text-align:center}
+      .hm-head{display:flex;align-items:center;gap:1.2cqw;margin-bottom:.6cqw}
+      .hm-kicker{font-size:1.9cqw;font-weight:700;letter-spacing:.18em;color:#b03a2e}
+      .hm-minute{margin-left:auto;background:#1f5f56;color:#fff;border-radius:999px;padding:.5cqw 1.4cqw;font-size:1.8cqw;font-weight:700}
+      .hm-sticker{width:5.6cqw;height:5.6cqw;object-fit:cover;border-radius:50%;border:.45cqw solid #fff;box-shadow:0 .6cqw 1.6cqw rgba(60,45,20,.22);flex:none}
+      .hm-sticker.ta{transform:rotate(-5deg)} .hm-sticker.tb{transform:rotate(5deg)}
+      .slide.hm h3{font-family:"Noto Serif SC",serif;font-size:3.9cqw}
+      .slide.hm p,.slide.hm li{font-size:2.15cqw;line-height:1.6}
+      .slide.hm .sub{color:#5c5344}
+      .hm-note{margin-top:auto;background:#fff8e6;border:1.5px dashed #c79a3b;border-radius:1.4cqw;padding:1cqw 1.6cqw;font-size:1.95cqw;color:#7a5c14;line-height:1.6}
+      .hm-note b{color:#b03a2e}
+      .hm-card{border:1.5px solid #ddd0b8;border-radius:1.6cqw;background:#fffdf7;padding:1.6cqw 1.8cqw}
+      .hm-card h4{font-family:"Noto Serif SC",serif;font-size:2.5cqw;margin:0 0 .6cqw}
+      .hm-card p{margin:.2cqw 0}
+      .hm-seal{display:inline-block;background:#b03a2e;color:#fff;font-family:"Noto Serif SC",serif;padding:.6cqw 1.4cqw;border-radius:.8cqw;letter-spacing:.3em;font-size:2cqw;transform:rotate(-2deg)}
+      .hm-cover-title{font-family:"Noto Serif SC",serif;font-size:9cqw;font-weight:900;letter-spacing:.12em;margin:1cqw 0 .4cqw;line-height:1.15}
+      .hm-cover-author{font-size:3cqw;color:#5c5344;letter-spacing:.5em}
+      .hm-cover-quote{font-family:"Noto Serif SC",serif;font-size:2.8cqw;color:#1f5f56;margin-top:1.2cqw}
+      .hm-float{position:absolute;z-index:3;pointer-events:none;object-fit:cover;background:#fff;border:.5cqw solid #fff;box-shadow:0 1cqw 2.6cqw rgba(60,90,130,.28);border-radius:50%;aspect-ratio:1;animation:artbob 4s ease-in-out infinite alternate}
+      .hm-float.tl{top:3%;left:2.5%;width:12cqw;transform:rotate(-7deg)}
+      .hm-float.tr{top:3%;right:2.5%;width:13.5cqw;transform:rotate(6deg)}
+      .hm-float.br{bottom:3%;right:2.5%;width:10.5cqw;transform:rotate(5deg)}
+      .hm-poll{display:grid;gap:1.1cqw;margin-top:1cqw}
+      .hm-poll-opt{display:flex;align-items:center;gap:1.4cqw;background:#fff;border:.35cqw solid #ddd0b8;border-radius:1.6cqw;padding:1.2cqw 1.6cqw;text-align:left;font-size:2.3cqw;width:100%;color:inherit;font-weight:600}
+      .hm-poll-opt .bar-wrap{flex:1;height:1.1cqw;background:#efe7d3;border-radius:999px;overflow:hidden}
+      .hm-poll-opt .bar{display:block;height:100%;width:0;background:linear-gradient(90deg,#c79a3b,#b03a2e);border-radius:999px;transition:width .6s ease}
+      .hm-poll-opt .cnt{font-weight:700;color:#b03a2e;min-width:7cqw;text-align:right}
+      .hm-poll-opt.picked{border-color:#b03a2e;background:#fdf1ec}
+      .hm-author{display:grid;grid-template-columns:26cqw 1fr;gap:1.8cqw;margin-top:.6cqw;align-items:start}
+      .hm-portrait{border-radius:1.6cqw;border:1.5px solid #ddd0b8;box-shadow:0 1cqw 3cqw rgba(60,45,20,.18);display:block;width:100%}
+      .hm-cap{font-size:1.8cqw;color:#5c5344;text-align:center;margin-top:.6cqw}
+      .hm-vlink{display:flex;align-items:center;gap:1.2cqw;background:#fff;border:.3cqw solid #ddd0b8;border-radius:1.6cqw;padding:1cqw 1.5cqw;text-decoration:none;color:inherit;margin-top:1cqw}
+      .hm-vlink .play{width:4.4cqw;height:4.4cqw;border-radius:50%;background:#b03a2e;color:#fff;display:flex;align-items:center;justify-content:center;font-size:2cqw;flex:none}
+      .hm-vlink b{font-size:2.2cqw;display:block}
+      .hm-vlink span small{display:block;font-size:1.8cqw;color:#5c5344}
+      .hm-charmap{display:grid;grid-template-columns:repeat(7,1fr);gap:.9cqw;margin-top:1cqw}
+      .hm-char{background:#1f5f56;color:#fff;border:none;border-radius:1.6cqw;padding:1cqw .3cqw .8cqw;display:flex;flex-direction:column;align-items:center;gap:.1cqw;font:inherit;cursor:pointer}
+      .hm-char .big{font-family:"Noto Serif SC",serif;font-size:3.6cqw;font-weight:900;line-height:1.15}
+      .hm-char .py{font-size:1.7cqw;opacity:.85}
+      .hm-char.seen{background:#fff;color:#1f5f56;box-shadow:inset 0 0 0 .35cqw #c79a3b}
+      .hm-char.now{outline:.5cqw solid #b03a2e;outline-offset:1px}
+      .hm-detail{margin-top:1.4cqw;border-left:1cqw solid #b03a2e}
+      .hm-ren{display:flex;flex-wrap:wrap;gap:.9cqw;margin-top:.8cqw}
+      .hm-ren-chip{background:#fff;border:.3cqw solid #ddd0b8;border-radius:999px;padding:.7cqw 1.5cqw;font-size:2.1cqw;color:inherit;font:inherit;cursor:pointer}
+      .hm-ren-chip b{font-family:"Noto Serif SC",serif;font-size:2.5cqw;color:#b03a2e}
+      .hm-ren-chip.on{border-color:#b03a2e;background:#fdf1ec}
+      .hm-tag{display:inline-block;background:#e3efe9;color:#1f5f56;border-radius:.8cqw;padding:.3cqw 1cqw;font-size:1.9cqw;font-weight:700}
+      .hm-words{display:flex;flex-wrap:wrap;gap:.9cqw;margin-top:.8cqw}
+      .hm-word{background:#fff;border:.3cqw solid #ddd0b8;border-radius:1.2cqw;padding:.8cqw 1.5cqw;font-size:2.2cqw;font-family:"Noto Serif SC",serif;font-weight:700;color:inherit;cursor:pointer}
+      .hm-word.on{border-color:#1f5f56;background:#e3efe9;color:#1f5f56}
+      .hm-poly{display:grid;grid-template-columns:repeat(4,1fr);gap:1.4cqw;margin-top:1cqw}
+      .hm-poly-card{background:#fff;border:.3cqw solid #ddd0b8;border-radius:1.8cqw;padding:1.5cqw;text-align:left;width:100%;color:inherit;font:inherit;cursor:pointer}
+      .hm-poly-card .big{font-family:"Noto Serif SC",serif;font-size:4.6cqw;font-weight:900;color:#b03a2e;line-height:1}
+      .hm-poly-card .reads{display:none;margin-top:.8cqw}
+      .hm-poly-card.open{border-color:#b03a2e;background:#fff8f2}
+      .hm-poly-card.open .reads{display:block}
+      .hm-poly-card .reads p{margin:.4cqw 0;font-size:1.95cqw}
+      .hm-poly-card .reads b{color:#1f5f56}
+      .hm-poly-card .tap{font-size:1.7cqw;color:#b9a888;margin-top:.6cqw;display:block}
+      .hm-poly-card.open .tap{display:none}
+      .hm-quiz-q{font-family:"Noto Serif SC",serif;font-size:3cqw;font-weight:700;margin:.6cqw 0 1.2cqw}
+      .hm-quiz-opts{display:grid;grid-template-columns:1fr 1fr;gap:1.2cqw}
+      .hm-quiz-opt{background:#fff;border:.3cqw solid #ddd0b8;border-radius:1.6cqw;padding:1.3cqw 1.6cqw;font-size:2.2cqw;text-align:left;color:inherit;font:inherit;cursor:pointer;width:100%}
+      .hm-quiz-opt.right{border-color:#1f5f56;background:#e3efe9}
+      .hm-quiz-opt.wrong{border-color:#b03a2e;background:#fbeae7}
+      .hm-struct{display:grid;grid-template-columns:1fr 1.6fr 1fr;gap:1.4cqw;margin-top:1.2cqw}
+      .hm-struct .num{font-family:"Noto Serif SC",serif;font-size:3.4cqw;color:#b03a2e;font-weight:900}
+      .hm-books{display:grid;grid-template-columns:repeat(4,1fr);gap:1.4cqw;margin-top:1cqw}
+      .hm-book{background:#fffdf7;border:1.5px solid #ddd0b8;border-radius:1.6cqw;padding:1.2cqw;text-align:center}
+      .hm-book button{background:none;border:none;padding:0;width:100%;cursor:pointer;min-height:0}
+      .hm-book img{width:100%;height:19cqw;object-fit:contain;background:#fff;border:1px solid #ddd0b8;border-radius:1cqw;display:block}
+      .hm-book h4{letter-spacing:.12em;margin:.8cqw 0 .1cqw}
+      .hm-book .auth{font-size:1.8cqw;color:#5c5344;margin:0}
+      .hm-book .feel{font-size:1.9cqw;color:#5c5344;line-height:1.6;text-align:left;margin:.6cqw 0 0}
+      .hm-book .feel b{color:#b03a2e}
+      .hm-book .zoom{font-size:1.6cqw;color:#b9a888;margin:.5cqw 0 0}
+      .hm-tl{position:relative;margin-top:1.6cqw}
+      .hm-tl::before{content:"";position:absolute;left:0;right:0;top:1.9cqw;height:.7cqw;background:linear-gradient(90deg,#c79a3b,#b03a2e);border-radius:99px}
+      .hm-tl-nodes{display:flex;justify-content:space-between;position:relative}
+      .hm-tl-node{background:none;border:none;display:flex;flex-direction:column;align-items:center;gap:.6cqw;width:20%;padding:0;cursor:pointer;font:inherit;color:inherit}
+      .hm-tl-dot{width:3.8cqw;height:3.8cqw;border-radius:50%;background:#fff;border:.5cqw solid #c79a3b;display:flex;align-items:center;justify-content:center;font-weight:900;color:#b03a2e;z-index:1;font-size:2cqw}
+      .hm-tl-node.on .hm-tl-dot{background:#b03a2e;color:#fff;border-color:#b03a2e;transform:scale(1.15)}
+      .hm-tl-node .age{font-family:"Noto Serif SC",serif;font-weight:700;font-size:2cqw}
+      .hm-table{width:100%;border-collapse:collapse;background:#fff;border-radius:1.6cqw;overflow:hidden;font-size:2.05cqw;margin-top:1cqw}
+      .hm-table th{background:#1f5f56;color:#fff;padding:1cqw 1.2cqw;text-align:left}
+      .hm-table td{padding:1cqw 1.2cqw;border-top:1px solid #ddd0b8;line-height:1.6;vertical-align:top}
+      .hm-blank{display:inline-block;min-width:10cqw;border-bottom:.35cqw dashed #b03a2e;color:transparent;border-radius:.4cqw;cursor:pointer;padding:0 .5cqw;user-select:none;background:transparent;border-top:none;border-left:none;border-right:none;font:inherit;text-align:left}
+      .hm-blank.show{color:#b03a2e;font-weight:700;background:#fdf1ec}
+      .hm-blank::after{content:"点我揭晓";font-size:1.6cqw;color:#b9a888}
+      .hm-blank.show::after{content:""}
+      .hm-debate{display:grid;grid-template-columns:1fr 1fr;gap:1.5cqw;margin-top:1cqw}
+      .hm-side{border-radius:1.8cqw;padding:1.6cqw;color:#fff}
+      .hm-side.yes{background:#1f5f56}.hm-side.no{background:#b03a2e}
+      .hm-side h4{font-family:"Noto Serif SC",serif;margin:.1cqw 0 .6cqw;font-size:2.7cqw;color:#fff}
+      .hm-side ul{margin:.3cqw 0 1cqw;padding-left:2.6cqw;line-height:1.7}
+      .hm-side li{font-size:2cqw;color:#fff}
+      .hm-side .vote{background:rgba(255,255,255,.16);border:.3cqw solid rgba(255,255,255,.75);color:#fff;border-radius:1cqw;width:100%;font-weight:700;font-size:2.2cqw;padding:.9cqw;cursor:pointer;font:inherit}
+      .hm-side .vcount{text-align:center;margin-top:.7cqw;font-size:3.2cqw;font-weight:900}
+      .hm-vs{display:flex;align-items:center;gap:1.2cqw;margin-top:1.4cqw}
+      .hm-vs-bar{flex:1;height:1.9cqw;border-radius:99px;overflow:hidden;display:flex;background:#e7dcc2}
+      .hm-vs-yes{background:#1f5f56;transition:width .6s}.hm-vs-no{background:#b03a2e;transition:width .6s}
+      .hm-three{display:grid;grid-template-columns:repeat(3,1fr);gap:1.5cqw;margin-top:1.2cqw}
+      .hm-three .hm-card{text-align:center;cursor:pointer}
+      .hm-three .word{font-family:"Noto Serif SC",serif;font-size:4.2cqw;font-weight:900;color:#b03a2e}
+      .hm-three .mean{display:none;margin-top:.7cqw;text-align:left}
+      .hm-three .hm-card.open .mean{display:block}
+      .hm-three .hm-card.open{border-color:#b03a2e}
+      .hm-passport{background:linear-gradient(135deg,#274b8f,#1d3a6e);color:#eef3ff;border-radius:1.8cqw;padding:1.8cqw 2cqw}
+      .hm-passport h4{font-family:"Noto Serif SC",serif;letter-spacing:.2em;color:#fff}
+      .hm-passport p{color:#eef3ff}
+      .hm-stamps{display:flex;gap:1.1cqw;flex-wrap:wrap;margin-top:1cqw}
+      .hm-stamp{border:.4cqw dashed rgba(255,255,255,.55);color:rgba(255,255,255,.8);border-radius:50%;width:9.5cqw;height:9.5cqw;display:flex;align-items:center;justify-content:center;font-size:1.8cqw;background:none;transform:rotate(-6deg);cursor:pointer;font:inherit;text-align:center;padding:.5cqw;line-height:1.4}
+      .hm-stamp.got{border-style:solid;border-color:#e8b64c;color:#e8b64c;background:rgba(232,182,76,.12);font-weight:700}
+      .hm-bigbtn{background:#b03a2e;color:#fff;border:none;border-radius:1.2cqw;padding:1.1cqw 2.2cqw;font-size:2.2cqw;font-weight:700;cursor:pointer;font:inherit}
+      .hm-two{display:grid;grid-template-columns:1fr 1fr;gap:1.5cqw;margin-top:.8cqw}
+      .hm-two-eq{display:grid;grid-template-columns:1.15fr 1fr;gap:1.5cqw;margin-top:.8cqw}
+      .hm-step{opacity:.14;filter:grayscale(.6);transition:opacity .35s,filter .35s;pointer-events:none}
+      .hm-step.on{opacity:1;filter:none;pointer-events:auto}
+      .hm-stepbar{display:flex;align-items:center;gap:1.2cqw;margin-top:1.2cqw}
+      .hm-stepcount{font-size:1.9cqw;color:#5c5344}
+      .hm-quiz-block{border-top:1.5px dashed #ddd0b8;padding-top:1cqw;margin-top:1.2cqw}
+      .hm-quiz-why{display:none;font-weight:700;color:#1f5f56;font-size:2.05cqw;margin-top:.7cqw;line-height:1.6}
+      .hm-quiz-block.done .hm-quiz-why{display:block}
+      .hm-book-detail{margin-top:1.2cqw;display:none;gap:1.6cqw;align-items:flex-start}
+      .hm-book-detail.show{display:flex}
+      .hm-book-detail img{width:20cqw;max-height:30cqw;object-fit:contain;background:#fff;border:1px solid #ddd0b8;border-radius:1cqw}
+      .hm-book-detail p{font-size:2.05cqw;line-height:1.65}
+      .hm-book-detail b{font-family:"Noto Serif SC",serif;color:#b03a2e}
+      .slide.hm .meta{display:flex;gap:1.4cqw;flex-wrap:wrap;margin-top:1.6cqw;justify-content:center}
+      .slide.hm .meta span{background:#fff;border:1.5px solid #ddd0b8;border-radius:999px;padding:.6cqw 1.6cqw;font-size:2cqw;color:#5c5344}
+      .slide.hm .meta span b{color:#b03a2e}
+
+      /* ---------- 《江南》标准：全模板统一（课文画面图 + 每页可点 + 游戏 + 分步） ---------- */
+      .art-wrap{position:absolute;right:3cqw;bottom:2.6cqw;width:18.5cqw;margin:0;z-index:2}
+      .art-wrap .slide-art{position:static;width:100%;display:block}
+      .art-cap{margin:0 0 .7cqw;text-align:center}
+      .art-cap span{display:inline-block;background:rgba(255,255,255,.88);border:1.5px solid #f2cf9a;color:#7a4a12;border-radius:999px;padding:.35cqw 1.2cqw;font-size:1.75cqw;font-weight:700;line-height:1.35;box-shadow:0 .4cqw 1.2cqw rgba(90,60,10,.15)}
+      .cover-cap{margin-top:1cqw;font-size:2cqw;color:#66788a;text-align:left}
+      .cover-cap b{color:#e8862e}
+      .flip-count,.blank-count,.game-count{font-size:2.1cqw;color:#66788a;margin-top:1.2cqw;font-weight:600}
+      .flip-count b,.blank-count b,.game-count b{color:#1f7a8c}
+      .task-go{align-self:flex-start;margin-top:1.2cqw;border:none;background:#e8862e;color:#fff;border-radius:999px;padding:.9cqw 2.2cqw;font-size:2.1cqw;font-weight:700;cursor:pointer;font:inherit;box-shadow:0 .5cqw 0 #b85f14}
+      .task-go:active{transform:translateY(2px);box-shadow:none}
+      .task-go[disabled]{opacity:.45;box-shadow:none}
+      .task-more{opacity:.12;filter:grayscale(.7);transition:opacity .35s,filter .35s}
+      .task-more.on{opacity:1;filter:none}
+      .game-grid{display:flex;flex-wrap:wrap;gap:1.3cqw;margin-top:1.2cqw}
+      .game-chip{border:.35cqw solid #f2cf9a;background:#fff;color:inherit;border-radius:1.6cqw;padding:1.4cqw 1.8cqw;font-size:2.7cqw;font-weight:700;cursor:pointer;font:inherit;min-width:13cqw;text-align:center;box-shadow:0 .6cqw 1.4cqw rgba(90,60,10,.12)}
+      .game-chip small{display:block;font-size:1.8cqw;font-weight:500;color:#66788a;margin-top:.3cqw}
+      .game-chip.got{border-color:#1f7a8c;background:#eaf7ff;transform:rotate(-1.5deg)}
+      .game-detail{margin-top:1.4cqw;border-left:1cqw solid #e8862e;background:#fffdf7;border-radius:0 1.4cqw 1.4cqw 0;padding:1.3cqw 1.7cqw;min-height:8.5cqw}
+      .game-detail h4{margin:0 0 .5cqw;font-size:2.6cqw;color:#1f7a8c}
+      .game-detail p{margin:0;font-size:2.15cqw;line-height:1.6}
+      .game-reset{margin-top:1.2cqw;border:1.5px dashed #e8862e;background:transparent;color:#b85f14;border-radius:999px;padding:.7cqw 1.9cqw;font-size:2cqw;font-weight:700;cursor:pointer;font:inherit}
+      .slide.st-game{background-color:#eaf7ff}
+      .slide.st-talk{background-color:#fdf0f5}
+
+      /* ---------- 精简版面：只留大标题 + 选课 + 选模板 + 生成，说明全收起 ---------- */
+      .intro{margin-bottom:16px}
+      .intro p,.stats{display:none}
+      .controls h2,.controls .sub,.gen-tip{display:none}
+      .stage-frame>p{display:none!important}
+      .player-bar>span.page-info{display:none}
+      footer{display:none}
+      /* 样本库 23 份与套路介绍整块不呈现：只留后台数据给生成用 */
+      section.block{display:none}
+      /* 模板按学段学科后台自动选，其余设置项老师不选也不看 */
+      .teacher-hide,details.more-settings{display:none}
+      details.more-settings{margin-bottom:16px;border:1.5px dashed var(--line);border-radius:10px;padding:10px 12px;background:var(--panel-2)}
+      details.more-settings>summary{cursor:pointer;font-weight:700;font-size:13.5px;color:var(--ink-soft);min-height:2rem;display:flex;align-items:center}
+      details.more-settings[open]>summary{margin-bottom:10px;color:var(--ink)}
+      details.more-settings .field:last-child{margin-bottom:2px}
+      details.fold{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);padding:6px 18px 18px;margin-top:22px}
+      details.fold>summary{cursor:pointer;font-family:"Noto Serif SC",serif;font-weight:900;font-size:19px;padding:12px 0;min-height:2.5rem;display:flex;align-items:center;gap:10px;list-style:none}
+      details.fold>summary::-webkit-details-marker{display:none}
+      details.fold>summary span{font-family:"Noto Sans SC",sans-serif;font-weight:500;font-size:13px;color:var(--ink-soft)}
+      details.fold>summary::after{content:"展开 ▾";margin-left:auto;font-family:"Noto Sans SC",sans-serif;font-size:13px;font-weight:700;color:var(--accent)}
+      details.fold[open ]>summary::after{content:"收起 ▴"}
+      details.dl-more{margin-top:10px}
+      details.dl-more>summary{cursor:pointer;font-size:13.5px;font-weight:700;color:var(--ink-soft);min-height:2rem;display:flex;align-items:center}
+      .dl-row-sub{display:flex;flex-wrap:wrap;gap:10px;margin-top:6px}
+      @media (max-width:560px){
+        .hm-author,.hm-two,.hm-two-eq,.hm-debate,.hm-three,.hm-struct{grid-template-columns:1fr}
+        .hm-poly,.hm-books{grid-template-columns:repeat(2,1fr)}
+        .hm-charmap{grid-template-columns:repeat(4,1fr)}
+        .hm-quiz-opts{grid-template-columns:1fr}
+      }
+    </style>
+  </head>
+  <body>
+    <div class="wrap">
+      <div class="intro">
+        <div>
+          <h1>选一课，一键生成能上课的互动课件</h1>
+          <p>样本库里 23 份统编教材课件的版式和互动套路已经拆好，沉淀成三套模板。在左边选学段、学科和课题，点一下就同时生成两种版本：网页版能翻页、能点、能投票、能当堂改字；PPT 版是可编辑的 .pptx 文件，老师能自己改字换图，放映时点卡跳详解、点返回回原页。生成的一律是卡通版——彩色底、圆角卡，每一页都配一张卡通图，孩子看着亲切。<b>默认打开的《忆读书》就是手做定版：15 页、13 个生字、4 个多音字、冰心真实照片、四本真实封面、卡通背景和每页卡通贴纸全在里面。三套模板现已全部按小学语文《江南》的配图与互动标准重做：每页配图贴合课文画面并带画面说明，每页都有可点的互动（点卡揭晓、分步呈现、收集游戏、选择题判对错、投票、排序、挖空计数），23 份样本课点开生成时自动对齐这个标准，以后直接调模板就行。</b></p>
+        </div>
+        <div class="stats" aria-label="样本库概况">
+          <div class="stat"><b>23 份</b><span>本地样本课件</span></div>
+          <div class="stat"><b>3 套</b><span>可复用模板</span></div>
+          <div class="stat"><b>8 种</b><span>互动套路</span></div>
+          <div class="stat"><b>45 分钟</b><span>一课时节奏</span></div>
+          <div class="stat"><b>每页配图</b><span>《江南》标准 · 贴合课文画面 + 画面说明</span></div>
+          <div class="stat"><b>每页可点</b><span>点卡 · 游戏 · 判题 · 投票 · 挖空</span></div>
+        </div>
+      </div>
+
+      <div class="workspace">
+        <form class="panel controls" id="controls" aria-label="生成设置">
+          <h2>生成设置</h2>
+          <p class="sub">从样本库选一课，或自己输入课题现生成。</p>
+
+          <div class="field">
+            <span class="flabel" id="lb-stage">学段</span>
+            <div class="chips" role="group" aria-labelledby="lb-stage" id="stageChips">
+              <button type="button" class="chip" data-stage="小学" aria-pressed="true">小学</button>
+              <button type="button" class="chip" data-stage="初中" aria-pressed="false">初中</button>
+              <button type="button" class="chip" data-stage="幼儿园" aria-pressed="false">幼儿园</button>
+            </div>
+          </div>
+
+          <div class="field">
+            <span class="flabel" id="lb-subject">学科</span>
+            <div class="chips" role="group" aria-labelledby="lb-subject" id="subjectChips"></div>
+          </div>
+
+          <div class="field">
+            <label for="lessonSel">课题（样本库）</label>
+            <select id="lessonSel"></select>
+          </div>
+
+          <details class="more-settings">
+            <summary>更多设置 · 自己输入课题 / 年级</summary>
+          <div class="field">
+            <label for="customTitle">或自己输入课题</label>
+            <input type="text" id="customTitle" placeholder="例如：分数的初步认识" autocomplete="off" />
+            <p class="sub" style="margin:8px 0 0">先说清：不在样本库里的新课，模板只能出《江南》标准的<b>结构和互动骨架</b>（画面、点卡、游戏、检测、投票、挖空都齐），具体的生字、课文原文和例题仍需老师在「改字」里填入，或先让我照着做一课样板再套用。</p>
+          </div>
+
+          <div class="field">
+            <label for="gradeInput">年级 / 班级标注</label>
+            <input type="text" id="gradeInput" placeholder="例如：五年级上册" autocomplete="off" />
+          </div>
+          </details>
+
+          <div class="field teacher-hide">
+            <span class="flabel" id="lb-tpl">课件模板</span>
+            <div class="seg" role="group" aria-labelledby="lb-tpl" id="tplSeg">
+              <button type="button" class="chip" data-tpl="A" aria-pressed="true">语文精读型<small>点读 · 讨论 · 迁移</small></button>
+              <button type="button" class="chip" data-tpl="B" aria-pressed="false">数学探究型<small>拼拖 · 推导 · 说理</small></button>
+              <button type="button" class="chip" data-tpl="C" aria-pressed="false">低年级型<small>大字 · 游戏 · 描红</small></button>
+            </div>
+          </div>
+
+          <div class="field teacher-hide">
+            <span class="flabel" id="lb-min">课时长度</span>
+            <div class="range-row">
+              <input type="range" id="minutes" min="20" max="60" step="5" value="45" aria-labelledby="lb-min" />
+              <span class="range-val" id="minutesVal">45 分钟</span>
+            </div>
+          </div>
+
+          <div class="field teacher-hide">
+            <span class="flabel" id="lb-fun">互动密度</span>
+            <div class="chips" role="group" aria-labelledby="lb-fun" id="funChips">
+              <button type="button" class="chip" data-fun="标准" aria-pressed="true">标准 · 5 处互动</button>
+              <button type="button" class="chip" data-fun="丰富" aria-pressed="false">丰富 · 6 处互动</button>
+              <button type="button" class="chip" data-fun="精简" aria-pressed="false">精简 · 2 处互动</button>
+            </div>
+          </div>
+
+          <div class="field teacher-hide">
+            <span class="flabel">画面风格</span>
+            <div class="chips">
+              <span class="chip" aria-pressed="true" style="background:var(--accent);border-color:var(--accent);color:var(--accent-ink);font-weight:700">卡通版 · 每页配图</span>
+            </div>
+            <p class="sub" style="margin:8px 0 0">按《江南》标杆统一：卡通画风，每一屏都有一张<b>贴合课文画面</b>的配图并带一句画面说明——有本课场景图的用场景图（《江南》就是采莲、荷塘、鱼戏三张原图），没有的按这一页讲的内容选最贴合的卡通图，不再随便轮换。网页版和 PPT 版都一样，配图会一并打包进文件里。</p>
+          </div>
+
+          <button type="submit" class="gen-btn" id="genBtn">一键生成课件</button>
+          <p class="gen-tip">生成后在右侧放映区翻页试玩；下方「打开网页版」直接上课，「下载 PPT 版」拿可编辑文件。</p>
+        </form>
+
+        <div class="stage-col">
+          <div class="panel stage-frame">
+            <div class="stage-head">
+              <div class="stage-title" id="deckTitle">尚未生成<span>在左边选好课题，点「一键生成课件」</span></div>
+              <div class="stage-tools">
+                <button type="button" class="tool-btn" id="editToggle" aria-pressed="false">改字：关</button>
+                <button type="button" class="tool-btn" id="restartBtn">从头放</button>
+              </div>
+            </div>
+            <div class="stage" id="stage" aria-live="polite"></div>
+            <div class="progress" aria-hidden="true"><div id="progressFill"></div></div>
+            <div class="player-bar">
+              <div class="nav-group">
+                <button type="button" class="nav-btn" id="prevBtn">← 上一屏</button>
+                <span class="page-info" id="pageInfo">0 / 0</span>
+                <button type="button" class="nav-btn primary" id="nextBtn">下一屏 →</button>
+              </div>
+              <span class="page-info" style="min-width:0">键盘 ← → 也能翻页</span>
+            </div>
+            <div class="thumb-row" id="thumbRow" aria-label="屏目列表"></div>
+            <div class="dl-row">
+              <button type="button" class="dl-btn main" id="openWebBtn">打开网页版</button>
+              <button type="button" class="dl-btn main" id="pptxBtn" style="background:var(--accent);color:#fff">下载 PPT 版（.pptx 可编辑）</button>
+            </div>
+            <details class="dl-more">
+              <summary>更多导出</summary>
+              <div class="dl-row-sub">
+                <button type="button" class="dl-btn ghost" id="downloadBtn">下载网页版 HTML</button>
+                <button type="button" class="dl-btn ghost" id="copyBtn">复制课件大纲</button>
+              </div>
+            </details>
+            <p style="font-size:12.5px;color:var(--ink-soft);margin:10px 0 0">一次生成，两种版本：网页版在浏览器里点着上课；PPT 版是标准 .pptx 文件，老师在 PowerPoint / WPS 里能改字、换图，放映模式下点卡片跳到详解页、点「返回」回到原页。两版都是卡通版，每页带卡通配图。</p>
+          </div>
+        </div>
+      </div>
+
+      <section class="block" aria-labelledby="libH">
+        <div class="block-head">
+          <h2 id="libH">样本库 · 23 份</h2>
+          <p>点任意一课，直接装进生成器并生成。来源：GitHub 公开仓库 jasoncai0/textbook-courseware 的统编教材 HTML 互动课件，仅作内部学习参考。</p>
+        </div>
+        <div class="lib-filters" id="libFilters" role="group" aria-label="样本筛选">
+          <button type="button" class="chip" data-lib="全部" aria-pressed="true">全部</button>
+          <button type="button" class="chip" data-lib="小学语文" aria-pressed="false">小学语文</button>
+          <button type="button" class="chip" data-lib="小学数学" aria-pressed="false">小学数学</button>
+          <button type="button" class="chip" data-lib="初中语文" aria-pressed="false">初中语文</button>
+          <button type="button" class="chip" data-lib="初中数学" aria-pressed="false">初中数学</button>
+        </div>
+        <div class="lib-grid" id="libGrid"></div>
+        <div class="gap-note">
+          <b>两个缺口先说清：</b>初中英语本地暂无成体系的统编课件样本（只有 British Council 青少年教案链接和一份 PEP 单词点读工具说明）；幼儿园本地 0 份，只有 Slidesgo、SlidesCarnival 等免费模板链接。生成这两类时先套用低年级型 / 精读型结构，课文和生字内容需要老师在「改字」里填入，或把教材原文发来再定制。学信网是学历学籍查询站，没有课件资源。
+        </div>
+      </section>
+
+      <section class="block" aria-labelledby="noteH">
+        <div class="block-head">
+          <h2 id="noteH">从 23 份样本里学到的套路</h2>
+          <p>生成器就是按这套节奏和互动落点排屏的。</p>
+        </div>
+        <div class="notes-grid">
+          <div class="panel side-note">
+            <h2>45 分钟节奏表</h2>
+            <div class="rhythm">
+              <div class="rhythm-row"><b>0–5 分</b><div>情境导入<span>封面 + 一个真实问题，先让学生开口，不讲新知识</span></div></div>
+              <div class="rhythm-row"><b>5–8 分</b><div>旧知唤醒<span>2–3 个旧知识点快问快答，点卡揭晓</span></div></div>
+              <div class="rhythm-row"><b>8–30 分</b><div>新知探究<span>4–6 屏问题链，每屏一个小任务，老师讲不超过 1 分钟</span></div></div>
+              <div class="rhythm-row"><b>30–36 分</b><div>例题精讲<span>分步板书，边讲边出，不一次全给</span></div></div>
+              <div class="rhythm-row"><b>36–42 分</b><div>随堂练习<span>基础 → 进阶 → 拔高三梯度，带提示按钮</span></div></div>
+              <div class="rhythm-row"><b>42–45 分</b><div>小结 + 作业<span>学生自己说：知识 · 方法 · 思想；作业分必做 / 选做</span></div></div>
+            </div>
+          </div>
+          <div class="panel side-note">
+            <h2>8 种高频互动</h2>
+            <div class="pat-list">
+              <div class="pat"><b>点一点揭晓</b><span>点生字、加点词，翻出拼音、释义或藏着的内容</span></div>
+              <div class="pat"><b>拖一拖</b><span>拖时间轴、拖天平两边、拖篱笆改长度</span></div>
+              <div class="pat"><b>填空判对错</b><span>答错不直接给答案，先给「卡住了点提示」</span></div>
+              <div class="pat"><b>拼一拼</b><span>三角形拼平行四边形、纸片拼赵爽弦图、圆剪拼长方形</span></div>
+              <div class="pat"><b>排序 / 连线</b><span>排写作顺序、沿路线图背诵、约分连线</span></div>
+              <div class="pat"><b>投票 / 辩论</b><span>讨论课收口：一知半解，你赞同吗</span></div>
+              <div class="pat"><b>挖空背诵</b><span>先给提示再独立背，一段一段挖空</span></div>
+              <div class="pat"><b>分队 PK</b><span>抢答计分放在练习环节，提一提课堂气氛</span></div>
+            </div>
+          </div>
+        </div>
+        <div class="panel side-note" style="margin-top:18px">
+          <h2>三套模板的骨架（全部按《江南》标准：卡通版 · 每页课文画面图 · 每页可点）</h2>
+          <div class="tpl-list">
+            <div class="tpl"><b>《江南》标准 · 三套模板共同的及格线</b><p>① 配图是课文画面本身：有场景图的用场景图，没有的按本页内容选最贴合的卡通图，每张图带一句画面说明；② 没有纯看的页：每页至少一处可点（点卡、分步出现、游戏、判题、投票、排序、挖空）；③ 至少一个收集类游戏（仿《江南》钓鱼：读对一个，得一个，带计数和重来）；④ 探究页分步呈现，答案先藏后揭，揭晓带计数；⑤ 挖空背诵逐个点开，不一次全给。</p></div>
+            <div class="tpl"><b>模板 A · 语文精读型（内容标杆：手做定版《忆读书》15 页）</b><p>封面（课文画面）→ 情境导入 → 点卡热身（带翻卡计数）→ 逐站精读（每站「点我出现」分步呈现）→ 顺序排序 → 收集游戏 → 随堂检测（判对错 + 提示）→ 投票讨论 → 说一说迁移（丰富档）→ 挖空背诵（带计数）→ 小结 → 分层作业。</p></div>
+            <div class="tpl"><b>模板 B · 数学探究型（按《江南》标准重做）</b><p>封面（情境画面）→ 情境导入 → 旧工具点卡 → 逐站探究（动手做先藏后揭，分步呈现）→ 环节排序 → 发现收集游戏（点开卡片说发现）→ 随堂检测（判对错 + 提示）→ 投票说理 → 公式 / 概念挖空（带计数）→ 小结 → 分层作业。红线不变：公式必须由学生操作推出，不能直接给。</p></div>
+            <div class="tpl"><b>模板 C · 低年级拼音 / 生字型（原型就是《江南》）</b><p>封面（课文场景图）→ 情境导入 → 点卡认读（大字 + 图）→ 逐站学习（大声读先藏后揭）→ 顺序排序 → 钓鱼式识字游戏（读对一个钓一条，带计数）→ 抢答检测 → 投票 → 挖空背诵（逐个揭晓）→ 小结 → 分层作业。每屏正文不超过一句话，图占一半以上。</p></div>
+            <div class="tpl"><b>说明 · 新课先说清</b><p>不在样本库里的新课题，模板只能出上面这套结构和互动骨架，具体生字、课文原文、例题仍需老师在放映区「改字」里填入，或先照着做一课样板再套用——骨架是《江南》档的，内容不会替老师编。</p></div>
+          </div>
+        </div>
+      </section>
+
+      <footer>
+        样本来源：GitHub 公开仓库 jasoncai0/textbook-courseware（未声明 License，课文属统编教材版权），本页仅作内部学习与生成参考；对外交付的课件请用教材原文逐字核对后重新生成，不要直接搬运样本里的配图与文字。生成设置只在本页内使用，不保存、不上传。
+      </footer>
+    </div>
+    <div class="toast" id="toast" role="status"></div>
+
+    <script src="pptxgen.bundle.js"></script>
+    <script>
+    "use strict";
+    /* ============ 样本库数据（来自 courseware-library 索引，屏数为实测） ============ */
+    var LESSONS = [
+      /* 小学语文 */
+      {id:"aoe", stage:"小学", subject:"语文", grade:"一年级上册", title:"a o e", screens:7, tpl:"C",
+       intro:"小河边，女孩放声唱歌，男孩划船、公鸡打鸣——这三个声音里藏着我们今天要学的三个单韵母。",
+       tasks:["认读 a o e：看口形，听发音","四声小汽车：给 a o e 戴上声调帽子","调号抢答：听音辨调，谁举手快","四线三格书写：一笔一笔写端正"],
+       quiz:{q:"读 a 的第二声，声调标在哪个字母上？", opts:["标在 a 上，读 á","标在 o 上","不用标，读重一点就行"], ans:0, hint:"单韵母只有一个字母，声调当然标在它自己头上。"},
+       vote:{q:"三个韵母里，你觉得哪个最难读准？", a:"a 最难", b:"o 和 e 更难"},
+       keys:["a 张大嘴巴","o 公鸡打鸣","e 白鹅倒影"]},
+      {id:"jiangnan", stage:"小学", subject:"语文", grade:"一年级上册", title:"江南", screens:11, tpl:"C",
+       intro:"夏天到了，江南的水乡开满了莲花。小鱼在莲叶间游来游去——它们都游到哪儿去了？",
+       tasks:["情境导入：小鱼游到哪儿了","9 个生字认读：江、南、采、莲……","重点字攻坚：鱼、采、北","钓鱼游戏：读对一个字，钓上一条鱼","按顺序背诵：鱼戏莲叶东、西、南、北"],
+       quiz:{q:"「鱼戏莲叶间」里，小鱼一共游了几个方向？", opts:["两个","三个","四个：东、西、南、北"], ans:2, hint:"数一数诗里出现的方向词：东、西、南、北。"},
+       vote:{q:"你最喜欢诗里哪个画面？", a:"采莲的人和莲花", b:"游来游去的小鱼"},
+       keys:["采莲","莲叶何田田","鱼戏莲叶间"],
+       scenes:{cover:"assets/jn-cailian.jpg", lead:"assets/jn-hetang.jpg", task:"assets/jn-yuxi.jpg", cards:"assets/jn-hetang.jpg", game:"assets/jn-yuxi.jpg", sort:"assets/jn-yuxi.jpg", quiz:"assets/jn-hetang.jpg", vote:"assets/jn-hetang.jpg", talk:"assets/jn-cailian.jpg", blanks:"assets/jn-yuxi.jpg", summary:"assets/jn-cailian.jpg", homework:"assets/jn-hetang.jpg"},
+       sceneCaps:{cover:"采莲图：姑娘们划着小船，在莲叶间采莲", lead:"荷塘图：莲叶何田田，一片挨着一片", task:"鱼戏图：小鱼在莲叶间游来游去", game:"鱼戏图：小鱼背着生字在荷塘里游"},
+       blanks:["采莲","田田","间","东","西","南","北"], blanksTitle:"背一背：把藏起来的字点出来",
+       game:{title:"钓鱼游戏：读对一个，钓一条", unit:"条小鱼",
+         items:[
+           {f:"江", b:"jiāng · 三点水旁，和水有关。组词：江南、长江。"},
+           {f:"南", b:"nán · 组词：江南、南方。"},
+           {f:"可", b:"kě · 组词：可以、可爱。「可」的最后一笔是竖钩。"},
+           {f:"采", b:"cǎi · 上面是手，下面是树：用手在树上摘。组词：采莲、采花。"},
+           {f:"莲", b:"lián · 草字头，和草木有关。组词：莲叶、莲花。"},
+           {f:"鱼", b:"yú · 像一条头朝上的鱼，有鳞、有鳍、有尾巴。组词：小鱼、金鱼。"},
+           {f:"东", b:"dōng · 组词：东边、东方。第二笔是撇折。"},
+           {f:"西", b:"xī · 组词：西边、西瓜。"},
+           {f:"北", b:"běi · 像两个人背靠背。组词：北方、南北。"}
+         ]}},
+      {id:"leiyu", stage:"小学", subject:"语文", grade:"二年级下册", title:"雷雨", screens:13, tpl:"A",
+       intro:"夏天的午后，天一下子暗了下来。一场雷雨要来了——它来之前、来的时候、走之后，天空各是什么样子？",
+       tasks:["拖时间轴：雷雨前 → 雷雨中 → 雷雨后","分段读：每段抓住一个变化","加点词点一点：压、垂、乱 摆在说什么","说话练习：你见过什么样的雨","生字认读：读对一个字，天上多一道彩虹","写字：雷、乌、黑、压、垂"],
+       quiz:{q:"课文是按什么顺序写雷雨的？", opts:["按地点顺序","按雷雨前、雷雨中、雷雨后的时间顺序","按人物出场顺序"], ans:1, hint:"想想三段分别写的是下雨之前、正在下、还是下完之后。"},
+       vote:{q:"雷雨过后，你最想先做什么？", a:"跑出去踩水坑", b:"先看看天上有没有彩虹"},
+       keys:["满天的乌云","黑沉沉地压下来","一条彩虹挂在天空"]},
+      {id:"niudu", stage:"小学", subject:"语文", grade:"三年级上册", title:"在牛肚子里旅行", screens:13, tpl:"A",
+       intro:"两只小蟋蟀玩捉迷藏，一只却被大黄牛吃进了肚子里！它在牛肚子里走了一趟，居然活着出来了。",
+       tasks:["画旅行路线图：牛嘴 → 胃 → 牛嘴","找朋友证据：青头是怎么帮红头的","看图讲故事：起因、经过、结果","分角色朗读：红头的慌张，青头的冷静"],
+       quiz:{q:"红头最后是从哪里出来的？", opts:["牛的鼻孔","牛的嘴里，随着草又被送回嘴里","牛的肚子下面"], ans:1, hint:"牛会把胃里的草重新送回嘴里细嚼，这叫「反刍」。"},
+       vote:{q:"遇到危险时，你更像谁？", a:"红头：先慌一下", b:"青头：冷静想办法"},
+       keys:["第一个胃","第二个胃","细嚼慢咽"]},
+      {id:"guanchao", stage:"小学", subject:"语文", grade:"四年级上册", title:"观潮", screens:12, tpl:"A",
+       intro:"农历八月十八，钱塘江大潮如万马奔腾。为什么全世界的人都赶来看这一天的大潮？",
+       tasks:["排序：作者按什么顺序写大潮","潮来时：听它的声音，看它的样子","古今对读：古人笔下的钱塘潮","想一想：为什么这里的潮特别大","背诵第 3–4 段：读出潮的气势"],
+       quiz:{q:"课文写观潮，顺序是？", opts:["潮来前 → 潮来时 → 潮过后","潮过后 → 潮来时 → 潮来前","只写了潮来时"], ans:0, hint:"从「江面很平静」到「奔腾西去」，跟着作者的脚步走一遍。"},
+       vote:{q:"大潮的声音，你觉得最像什么？", a:"千军万马奔腾", b:"山崩地裂"},
+       keys:["天下奇观","横贯江面","白浪翻滚"]},
+      {id:"yidushu", stage:"小学", subject:"语文", grade:"五年级上册", title:"忆读书", author:"冰心", screens:15, tpl:"A", handmade:true,
+       intro:"冰心奶奶七岁就开始读《三国演义》，一生读书万卷。她说：读书好，多读书，读好书。这九个字是怎么来的？",
+       tasks:["导入投票：你最爱读哪一类书","认识冰心：真实照片 + 视频","生字地图：13 个会写字点卡学","会认字与词语：15 个词语点一点","多音字四兄弟：传、着、卷、兴","多音字抢答赛：6 道题计分","课文三部分：逐步呈现","四大名著：四本真实封面点开看","读书时间轴：五个年龄节点","读书经历表：点空格对答案","好书的标准：心动神移还是索然无味","小小辩论会：一知半解好不好","九字赠言：读书好、多读书、读好书","读书护照：盖满 5 枚印章"],
+       quiz:{q:"冰心认为什么样的书是好书？", opts:["越厚越是好书","故事情节精彩、人物个性鲜明，读了能增知、长见、学做人","名气大的就是好书"], ans:1, hint:"回想她评价《三国演义》和《水浒传》时用的标准。"},
+       vote:{q:"「一知半解地读书」——你赞同吗？", a:"赞同：先读起来，慢慢懂", b:"不赞同：读不懂就是浪费时间"},
+       keys:["读书好","多读书","读好书"]},
+
+      /* 小学数学 */
+      {id:"xiaoshu", stage:"小学", subject:"数学", grade:"五年级上册", title:"小数的意义", screens:11, tpl:"B",
+       intro:"买文具时价格牌上写着 3.5 元、0.8 元——小数点后面的数字，到底表示多少钱、多少长度？",
+       tasks:["旧知唤醒：今天要用的三件旧工具","换算：分米、厘米、毫米里的小数","填一填、读一读：一位小数表示十分之几","涂色表示小数：把 0.6 涂出来","判断说理：这样写对吗，说说理由"],
+       quiz:{q:"0.7 里面有几个 0.1？", opts:["7 个","70 个","0.7 个"], ans:0, hint:"把 0.7 画在数轴上，从 0 开始一格一格数 0.1。"},
+       vote:{q:"你觉得小数和分数像不像？", a:"很像：一位小数就是十分之几", b:"不像：写法完全不同"},
+       keys:["十分之几","百分之几","计数单位"]},
+      {id:"sanjiaoxing", stage:"小学", subject:"数学", grade:"五年级上册", title:"三角形的面积", screens:11, tpl:"B",
+       intro:"红领巾是三角形的，做一条红领巾要用多少布？我们只会算平行四边形面积，三角形怎么办？",
+       tasks:["方法迁移：上节课的拼剪法还能用吗","动手拼：两个全等三角形拼成平行四边形","找关系：底、高、面积各差多少倍","归纳公式：S = a × h ÷ 2","判断说理：等底等高的三角形面积相等吗","古人怎么算：了解一下出入相补"],
+       quiz:{q:"三角形面积为什么要除以 2？", opts:["规定就这样","两个全等三角形才拼成一个平行四边形，一个三角形是它的一半","除以 2 比较好看"], ans:1, hint:"回想拼图：平行四边形面积是底×高，三角形占了几份？"},
+       vote:{q:"拼图时你先拼的哪一种三角形？", a:"锐角三角形", b:"直角或钝角三角形"},
+       keys:["等底等高","底 × 高 ÷ 2","拼成平行四边形"]},
+      {id:"yuanmianji", stage:"小学", subject:"数学", grade:"五年级下册", title:"圆的面积", screens:11, tpl:"B",
+       intro:"自动喷水器能喷灌一整块圆形草坪。它到底能浇多大面积？圆的面积该怎么算？",
+       tasks:["法宝盘点：长方形、正方形面积怎么来的","数方格估算：圆的面积大约是多少","找倍数：圆面积是小正方形的几倍","剪拼实验：把圆剪开，拼成近似长方形","找关系：长方形的长和宽是圆的什么","应用：只知道周长，能求面积吗"],
+       quiz:{q:"把圆剪拼成长方形后，长方形的长相当于圆的什么？", opts:["半径","周长的一半","直径"], ans:1, hint:"长方形的长是圆周长弯弯的一条边拉直的，正好是周长的一半 πr。"},
+       vote:{q:"剪的份数越多，拼出的图形越像什么？", a:"越像长方形", b:"越像三角形"},
+       keys:["S = πr²","化圆为方","周长的一半"]},
+      {id:"yuanzhu", stage:"小学", subject:"数学", grade:"六年级下册", title:"圆柱的体积", screens:11, tpl:"B",
+       intro:"一听饮料的罐子是圆柱形的，它能装多少毫升？长方体体积会算，圆柱能不能变成长方体？",
+       tasks:["借力旧知：长方体、正方体体积公式","比一比：等底等高的圆柱和长方体谁大","切拼实验：底面 16 等份，拼成长方体","找关系：拼成的长方体和圆柱什么没变","例题：一个零件的体积","容积问题：一听饮料装多少"],
+       quiz:{q:"圆柱的体积公式是？", opts:["V = 底面积 × 高","V = 侧面积 × 高","V = 周长 × 高"], ans:0, hint:"切拼后变成长方体，长方体体积 = 底面积 × 高，体积没变。"},
+       vote:{q:"切拼时份数分得越多，拼出来越像什么？", a:"越像长方体", b:"越像正方体"},
+       keys:["V = Sh","底面积 × 高","等底等高"]},
+      {id:"baifenshu", stage:"小学", subject:"数学", grade:"六年级上册", title:"百分数的意义和读写", screens:11, tpl:"B",
+       intro:"三场比赛，投篮命中数不一样、投篮总数也不一样。到底哪一场投得最准？分数比大小有点麻烦。",
+       tasks:["旧知三问：分数能表示什么","冲突情境：哪场投得最准","化一化：都化成分母是 100 的分数","定义百分数：表示一个数是另一个数的百分之几","百格图涂色：把 45% 涂出来","辨一辨：百分数和分数有什么不一样"],
+       quiz:{q:"45% 表示什么意思？", opts:["45 除以 100 的商","一个数是另一个数的百分之四十五","45 个苹果"], ans:1, hint:"百分数表示两个数之间的倍比关系，后面不能带单位。"},
+       vote:{q:"生活中你在哪里见过百分数？", a:"衣服标签的含棉量", b:"手机电量、天气预报"},
+       keys:["百分之几","命中率","不能带单位"]},
+      {id:"yuefen", stage:"小学", subject:"数学", grade:"五年级下册", title:"约分", screens:11, tpl:"B",
+       intro:"一个分数，有人说它等于四分之三，有人说等于八分之六，还有人说是二十四分之十八——三种说法都对吗？",
+       tasks:["工具盘点：分数的基本性质","验证：三种说法为什么都相等","变一变：同时除以公因数，小格合成大格","学写法：约分的两种规范写法","找最简分数：分子分母只有公因数 1","连一连：把相等的分数连起来"],
+       quiz:{q:"什么样的分数叫最简分数？", opts:["分子是 1 的分数","分子和分母只有公因数 1 的分数","分母最小的分数"], ans:1, hint:"约分就是约到不能再约为止——分子分母互质。"},
+       vote:{q:"约分时你喜欢哪种办法？", a:"一步一步慢慢约", b:"直接除以最大公因数，一步到位"},
+       keys:["最简分数","公因数","分数基本性质"]},
+
+      /* 初中语文 */
+      {id:"chun", stage:"初中", subject:"语文", grade:"七年级上册", title:"春", author:"朱自清", screens:9, tpl:"A",
+       intro:"盼望着，盼望着，东风来了，春天的脚步近了。朱自清笔下的春，是一幅一幅画出来的。",
+       tasks:["走进长卷：春草、春花、春风、春雨、迎春五幅图","品读：你最喜欢哪一幅画面，为什么","发现线索：娃娃 → 小姑娘 → 青年，春天在长大","加点词点一点：偷偷地、钻、闹 的妙处","朗读：标出重音和停连，读出春的生机"],
+       quiz:{q:"课文结尾把春天比作娃娃、小姑娘、青年，这样写是为了？", opts:["凑字数","按生长顺序写出春的新生、美丽和力量","介绍三种人"], ans:1, hint:"三个比喻从小到大，正对应春天的成长过程。"},
+       vote:{q:"五幅春图里，你最想走进哪一幅？", a:"春花图：繁花似锦", b:"春雨图：细密安静"},
+       keys:["盼春","绘春","赞春"]},
+      {id:"mulan", stage:"初中", subject:"语文", grade:"七年级下册", title:"木兰诗", screens:12, tpl:"A",
+       intro:"唧唧复唧唧，木兰当户织。一个姑娘替父从军十二年，回来时同伴都吃惊了。",
+       tasks:["理情节：从军、征战、还乡，哪里写得详","读互文：将军百战死，壮士十年归","品风格：北方民歌的刚健与质朴","讨论：木兰是英雄气概，还是女儿情怀","挖空背诵：一段一段过关"],
+       quiz:{q:"「雄兔脚扑朔，雌兔眼迷离」在诗里是什么意思？", opts:["介绍兔子的习性","比喻战场上真假难辨，木兰女扮男装不易识破","木兰喜欢兔子"], ans:1, hint:"联系上一句：同行十二年，不知木兰是女郎。"},
+       vote:{q:"木兰最打动你的是哪一点？", a:"替父从军的孝心", b:"功成身退的淡泊"},
+       keys:["替父从军","互文","巾帼英雄"]},
+      {id:"beiying", stage:"初中", subject:"语文", grade:"八年级上册", title:"背影", screens:10, tpl:"A",
+       intro:"全文里「背影」出现了四次。最难忘的，是父亲爬月台买橘子的那个背影。",
+       tasks:["数背影：四次出现，各在什么情绪里","一帧一帧看：爬月台的动作拆开读","两个「我」：当年的我和写文章时的我","辨一辨：结尾是「终于」送了，还是没送","学写法：写一个难忘的亲人细节"],
+       quiz:{q:"作者写买橘子的背影，着力描写的重点是？", opts:["橘子有多甜","父亲攀、缩、倾的动作，写出爬月台的艰难","车站有多挤"], ans:1, hint:"慢慢读那几个动词：探、攀、缩、倾。"},
+       vote:{q:"这篇文章最戳你的地方是？", a:"爬月台的背影", b:"结尾的思念"},
+       keys:["四次背影","爬月台","父爱如山"]},
+      {id:"taohuayuan", stage:"初中", subject:"语文", grade:"八年级下册", title:"桃花源记", screens:12, tpl:"A",
+       intro:"跟着渔人划船溯溪，一片桃花林尽头，藏着一个与世隔绝的村子。陶渊明为什么要写这样一个地方？",
+       tasks:["跟渔人走：沿路线图走进桃花源","展开长卷：三幅画面细细看","翻开看：一句话里藏了多少内容","文言点一点：一词多义、古今异义、通假字","沿路线图背诵：发现、访问、离开、再寻"],
+       quiz:{q:"「芳草鲜美，落英缤纷」里的「鲜美」是古今异义词，它在文中指？", opts:["味道鲜美","鲜嫩美丽","新鲜美味的食物"], ans:1, hint:"这里写的是草，不是食物，想想草能「美」在哪里。"},
+       vote:{q:"世外桃源最吸引你的是什么？", a:"没有战乱，人人安居乐业", b:"风景美，人情暖"},
+       keys:["世外桃源","豁然开朗","不足为外人道也"]},
+      {id:"guxiang", stage:"初中", subject:"语文", grade:"九年级上册", title:"故乡", screens:13, tpl:"A",
+       intro:"二十多年后回到故乡，迎接「我」的不是记忆里的社戏和西瓜地，而是一片萧索。闰土也变了。",
+       tasks:["理行程：回乡 → 在乡 → 离乡，故乡变在哪","人物对比：少年闰土和中年闰土","读懂一句话：可悲的厚障壁是什么","品环境：三处环境描写的氛围","续写：宏儿和水生见面时会说什么"],
+       quiz:{q:"中年闰土叫「我」「老爷」，这声称呼说明了什么？", opts:["闰土很懂礼貌","等级观念在两人之间竖起了一堵墙","闰土记性不好"], ans:1, hint:"联系「厚障壁」——隔开他们的不是距离，是身份。"},
+       vote:{q:"结尾说「路是走出来的」，你怎么看？", a:"是希望：新生活要靠人去创造", b:"是安慰：现实很难改变"},
+       keys:["厚障壁","辛苦辗转","辛苦麻木"]},
+
+      /* 初中数学 */
+      {id:"zhengshi", stage:"初中", subject:"数学", grade:"七年级上册", title:"整式的加减", screens:10, tpl:"B",
+       intro:"拼一个四边形，再拼一个，把周长加起来、减一减——整式的加减，其实就藏在拼图里。",
+       tasks:["旧工具盘点：同类项、去括号都会了吗","拼四边形：写出它的周长","算一算：两个周长的和与差","化简求值：先化简，再代入","自试带提示：四车站之间的距离","归纳：从特殊到一般"],
+       quiz:{q:"3a + 5a 可以合并成 8a，是因为它们是？", opts:["同类项：字母相同，指数也相同","数字比较大","看起来差不多"], ans:0, hint:"合并同类项只合并系数，字母和指数不变。"},
+       vote:{q:"去括号时你最容易错在哪？", a:"括号前是负号，里面不变号", b:"系数乘错"},
+       keys:["同类项","去括号","先化简再求值"]},
+      {id:"fangcheng", stage:"初中", subject:"数学", grade:"七年级上册", title:"解一元一次方程", screens:17, tpl:"B",
+       intro:"天平两边同时加、同时减，天平还平衡。解方程的每一步，都是在天平上做同样的动作。",
+       tasks:["找值：哪个数代入能让方程成立","天平变形器：两边同时加减乘除","用等式性质解方程：一步一步来","发现移项：换个边，就要变个号","去括号：先算括号再移项","去分母：找最小公倍数，一次清干净"],
+       quiz:{q:"把方程 3x + 2 = 8 中的 2 移到右边，应该写成？", opts:["3x = 8 + 2","3x = 8 − 2","3x = 8 × 2"], ans:1, hint:"移项要变号：+2 过了等号，就变成 −2。"},
+       vote:{q:"解方程五步里，你觉得哪步最容易翻车？", a:"去分母漏乘", b:"移项忘了变号"},
+       keys:["等式性质","移项变号","去分母"]},
+      {id:"gougu", stage:"初中", subject:"数学", grade:"八年级上册", title:"勾股定理", screens:12, tpl:"B",
+       intro:"地砖上一个斜着的正方形，它的面积怎么数？数着数着，中国人两千多年前发现的定理就出来了。",
+       tasks:["旧工具三件：面积、平方、正方形","数面积：斜正方形的面积怎么算","换一换：换个三角形，还成立吗","拼图证明：四张纸片拼大正方形，面积算两遍","赵爽弦图：我国古代的证明","用定理：已知两边求第三边"],
+       quiz:{q:"直角三角形两直角边是 3 和 4，斜边是？", opts:["6","5","7"], ans:1, hint:"3² + 4² = 9 + 16 = 25，哪个数的平方是 25？"},
+       vote:{q:"两种证法你更喜欢哪种？", a:"数格子：看得见", b:"拼图：算两遍很巧妙"},
+       keys:["a² + b² = c²","赵爽弦图","勾股数"]},
+      {id:"yicihanshu", stage:"初中", subject:"数学", grade:"八年级上册", title:"一次函数", screens:12, tpl:"B",
+       intro:"加油机上跳动的数字：油量和金额一起变。它们之间的关系，能不能写成一个统一的式子？",
+       tasks:["回顾：上节课的函数概念","读情境：加油机上的两个变量","找特征：几个表达式有什么共同点","辨类别：一次函数和正比例函数","写表达式：判断它是哪一类","待定系数法：两组数据定一个表达式"],
+       quiz:{q:"下列哪个是一次函数？", opts:["y = 3x + 1","y = x²","y = 5（常数）"], ans:0, hint:"一次函数的标准样子：y = kx + b，且 k ≠ 0，自变量次数是 1。"},
+       vote:{q:"待定系数法你觉得难在哪？", a:"列方程组", b:"解出来之后忘了检验"},
+       keys:["y = kx + b","正比例函数","待定系数法"]},
+      {id:"yiyuanerci", stage:"初中", subject:"数学", grade:"九年级上册", title:"一元二次方程", screens:10, tpl:"B",
+       intro:"一块长方形花圃，面积正好 24 平方米。列出的方程里，x 居然带了平方——这是个新方程。",
+       tasks:["旧知回顾：一元一次方程长什么样","列方程：用花圃面积描述数量关系","找特征：几个方程的共同点","统一形式：ax² + bx + c = 0","辨一辨：哪些是一元二次方程","动手：列方程并化成一般形式"],
+       quiz:{q:"一元二次方程的一般形式里，a 为什么不能等于 0？", opts:["不好看","a = 0 时 x² 项消失，就变成一元一次方程了","规定必须大于 0"], ans:1, hint:"「二次」靠的就是 x² 项，a 是它的系数。"},
+       vote:{q:"化一般形式时，你最容易漏什么？", a:"把项移到一边后忘了变号", b:"常数项丢了"},
+       keys:["ax² + bx + c = 0","一般形式","二次项系数"]},
+      {id:"ercihanshu", stage:"初中", subject:"数学", grade:"九年级下册", title:"二次函数", screens:10, tpl:"B",
+       intro:"小球从斜坡上滚下来，走过的路程和时间是什么关系？它还是一次函数吗？",
+       tasks:["旧知回顾：一次函数的样子","新情境：小球滚落，还是一次函数吗","写表达式：三个实例各写一个","拖一拖：篱笆怎样围，面积最大","下定义：二次函数长什么样","辨一辨：先整理，再判断"],
+       quiz:{q:"判断 y = (x−1)² 是不是二次函数，应该先怎么做？", opts:["直接看样子，不是","先展开整理：y = x² − 2x + 1，是二次函数","问老师"], ans:1, hint:"有些二次函数会「伪装」，整理之后才露出 x²。"},
+       vote:{q:"篱笆问题里，面积最大的时候是什么形状？", a:"接近正方形时", b:"越长越好"},
+       keys:["y = ax² + bx + c","a ≠ 0","先整理再判断"]}
+    ];
+
+    var TPL_NAMES = {A:"语文精读型", B:"数学探究型", C:"低年级型"};
+    var state = {
+      stage:"小学", subject:"语文", tpl:"A", fun:"标准", minutes:45,
+      lesson:null, custom:"", grade:"",
+      deck:[], idx:0, editing:false,
+      votes:{a:0,b:0}, sortDone:0
+    };
+
+    function $(s){ return document.querySelector(s); }
+    function $$(s){ return Array.prototype.slice.call(document.querySelectorAll(s)); }
+    function esc(s){ return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;"); }
+    function toast(msg){
+      var t=$("#toast"); t.textContent=msg; t.classList.add("show");
+      clearTimeout(toast._h); toast._h=setTimeout(function(){ t.classList.remove("show"); },2600);
+    }
+
+    /* ---------- 控件联动 ---------- */
+    function subjectsFor(stage){
+      if(stage==="小学") return ["语文","数学"];
+      if(stage==="初中") return ["语文","数学","英语"];
+      return ["语言","数学","综合"];
+    }
+    function renderSubjects(){
+      var box=$("#subjectChips"); box.innerHTML="";
+      subjectsFor(state.stage).forEach(function(s){
+        var b=document.createElement("button");
+        b.type="button"; b.className="chip"; b.textContent=s; b.dataset.subject=s;
+        b.setAttribute("aria-pressed", s===state.subject ? "true":"false");
+        b.addEventListener("click", function(){
+          state.subject=s;
+          $$("#subjectChips .chip").forEach(function(c){ c.setAttribute("aria-pressed", c.dataset.subject===s?"true":"false"); });
+          renderLessonOptions();
+        });
+        box.appendChild(b);
+      });
+    }
+    function lessonsFor(){
+      return LESSONS.filter(function(l){ return l.stage===state.stage && l.subject===state.subject; });
+    }
+    function renderLessonOptions(){
+      var sel=$("#lessonSel"); sel.innerHTML="";
+      var list=lessonsFor();
+      if(!list.length){
+        var o=document.createElement("option"); o.value=""; o.textContent="样本库暂无此组合，用下方自输入课题生成";
+        sel.appendChild(o); state.lesson=null; return;
+      }
+      list.forEach(function(l){
+        var o=document.createElement("option"); o.value=l.id;
+        o.textContent=l.grade+" · 《"+l.title+"》"+(l.author?"（"+l.author+"）":"")+(l.handmade?" · 手做定版 "+l.screens+" 页":(l.id==="jiangnan"?" · 配图互动标杆 · 原样本 "+l.screens+" 屏":" · 原样本 "+l.screens+" 屏 · 按《江南》标准生成"));
+        sel.appendChild(o);
+      });
+      sel.value=list[0].id; state.lesson=list[0];
+      syncFromLesson();
+    }
+    function syncFromLesson(){
+      var l=state.lesson; if(!l) return;
+      setTpl(l.tpl);
+      $("#gradeInput").value=l.grade;
+    }
+    function setTpl(t){
+      state.tpl=t;
+      $$("#tplSeg .chip").forEach(function(c){ c.setAttribute("aria-pressed", c.dataset.tpl===t?"true":"false"); });
+      document.body.classList.toggle("low", t==="C");
+    }
+    $("#stageChips").addEventListener("click", function(e){
+      var b=e.target.closest("[data-stage]"); if(!b) return;
+      state.stage=b.dataset.stage;
+      $$("#stageChips .chip").forEach(function(c){ c.setAttribute("aria-pressed", c.dataset.stage===state.stage?"true":"false"); });
+      var subs=subjectsFor(state.stage);
+      if(subs.indexOf(state.subject)<0) state.subject=subs[0];
+      renderSubjects(); renderLessonOptions();
+    });
+    $("#subjectChips").addEventListener("click", function(){});
+    $("#lessonSel").addEventListener("change", function(){
+      var id=this.value;
+      state.lesson=LESSONS.filter(function(l){ return l.id===id; })[0]||null;
+      syncFromLesson();
+    });
+    $("#tplSeg").addEventListener("click", function(e){
+      var b=e.target.closest("[data-tpl]"); if(b) setTpl(b.dataset.tpl);
+    });
+    $("#funChips").addEventListener("click", function(e){
+      var b=e.target.closest("[data-fun]"); if(!b) return;
+      state.fun=b.dataset.fun;
+      $$("#funChips .chip").forEach(function(c){ c.setAttribute("aria-pressed", c.dataset.fun===state.fun?"true":"false"); });
+    });
+    $("#minutes").addEventListener("input", function(){
+      state.minutes=+this.value; $("#minutesVal").textContent=this.value+" 分钟";
+    });
+    $("#customTitle").addEventListener("input", function(){ state.custom=this.value.trim(); });
+    $("#gradeInput").addEventListener("input", function(){ state.grade=this.value.trim(); });
+
+    /* ============ 《忆读书》手做定版数据（与手做版逐字一致，勿改） ============ */
+    var HM_CHARS=[
+      {c:'舅',py:'jiù',words:'舅父 · 舅舅 · 舅妈',sent:'课文原句：我的舅父杨子敬先生每天晚饭后，必给我们几个表兄妹讲一段故事。',tip:'书写贴士：上半部分笔顺别写乱——冰心的读书故事，就是从听舅父讲故事开始的。'},
+      {c:'津',py:'jīn',words:'津津有味 · 津津乐道 · 津液',sent:'课文原句：我一知半解地读了起来，居然越看越明白，读得津津有味。',tip:'书写贴士：三点水加“聿”。“津”是唾液，津津有味就是读得很有滋味。'},
+      {c:'宴',py:'yàn',words:'宴会 · 设宴 · 宴请 · 盛宴',sent:'认读提示：“宴”是本课会认又会写的字，常和“吃喝聚会”连在一起。',tip:'书写贴士：宝盖头、日、女——屋里有太阳有家人，摆开宴席最安稳。'},
+      {c:'凯',py:'kǎi',words:'凯旋 · 凯歌 · 凯旋而归',sent:'课文原句：我把“凯”念作“岂”，把“诸”念作“者”。——小时候的冰心也读错过字！',tip:'书写贴士：山、豆、几。注意和“岂”（qǐ）区分：凯旋是打胜仗回来唱的歌。'},
+      {c:'趣',py:'qù',words:'兴趣 · 趣味 · 乐趣 · 风趣',sent:'课文原句：因为看《三国演义》引起了我对章回小说的兴趣。',tip:'书写贴士：“走”托着“取”——走着走着就有了趣味，这就是兴趣。'},
+      {c:'述',py:'shù',words:'述说 · 讲述 · 叙述 · 述职',sent:'课文原句：对于那部述说“官迫民反”的《水浒传》尤其欣赏。',tip:'书写贴士：走之底托住“术”。述，就是把事情说出来、写下来。'},
+      {c:'勉',py:'miǎn',words:'勉励 · 勤勉 · 勉强 · 共勉',sent:'课文情感：结尾的九个字，就是冰心对少年儿童的勉励。',tip:'书写贴士：“免”加力——免不了要多用力，勉励自己多读书。'},
+      {c:'贾',py:'jiǎ / gǔ',words:'贾宝玉（jiǎ）· 商贾（gǔ）· 贾姓',sent:'课文人物：《红楼梦》里的贾宝玉——“贾”在这里读 jiǎ，是多音字哦！',tip:'书写贴士：贝字底和钱有关：读 gǔ 时指商人，如“商贾”；作姓氏读 jiǎ。'},
+      {c:'衰',py:'shuāi',words:'衰败 · 盛衰 · 兴亡盛衰 · 衰老',sent:'课文原句：看了书中朝代的兴亡盛衰，我才开始真正读书。',tip:'书写贴士：中间是“衣”被上下包住，笔画多，写时先中间后两边。'},
+      {c:'遣',py:'qiǎn',words:'派遣 · 消遣 · 差遣 · 遣送',sent:'认读提示：“遣”常和“派、送”连用：把人派到别处去做事。',tip:'书写贴士：走之底加“贵”去贝——记住“遣兵遣将”就不容易错。'},
+      {c:'刊',py:'kān',words:'书刊 · 刊物 · 月刊 · 刊登',sent:'课文原句：某年的六一国际儿童节，有个儿童刊物要我写几句指导读书的话。',tip:'书写贴士：干加立刀旁——古代把字刻（刊）在竹简上，所以有刀。'},
+      {c:'朴',py:'pǔ',words:'朴素 · 质朴 · 朴实 · 俭朴',sent:'好书的标准：情感真实质朴的书，最能打动人。',tip:'书写贴士：木字旁加“卜”，只有六画，是 13 个字里最瘦小的一个。'},
+      {c:'某',py:'mǒu',words:'某年 · 某人 · 某种 · 某地',sent:'课文原句：因此，某年的六一国际儿童节……我只写了九个字。',tip:'书写贴士：甘加木——不点名的时候，就用“某”来代替。'}
+    ];
+    var HM_REN=[
+      {c:'斩',py:'zhǎn',w:'斩断 · 斩首'},{c:'葛',py:'gě',w:'诸葛亮 · 葛藤'},
+      {c:'浒',py:'hǔ',w:'水浒传 · 浒苔'},{c:'鲁',py:'lǔ',w:'鲁智深 · 粗鲁'},
+      {c:'煞',py:'shà',w:'地煞 · 天罡地煞'},{c:'寇',py:'kòu',w:'荡寇志 · 敌寇'},
+      {c:'栩',py:'xǔ',w:'栩栩如生'},{c:'呻',py:'shēn',w:'无病而呻 · 呻吟'},
+      {c:'琐',py:'suǒ',w:'烦琐 · 琐事'},{c:'篇',py:'piān',w:'一篇 · 篇目'}
+    ];
+    var HM_WORDS=[
+      {w:'津津有味',m:'形容吃东西或读书很有滋味、兴趣很浓。冰心读《三国演义》就是津津有味。'},
+      {w:'公事',m:'公家的、集体的事情。课文中指舅父把讲故事当成每天必做的“公事”。'},
+      {w:'一知半解',m:'知道得不全面，理解得不透彻。冰心七岁读《三国演义》正是一知半解。'},
+      {w:'兴趣',m:'对事物喜爱的情绪。因为《三国演义》，冰心对章回小说有了兴趣。'},
+      {w:'述说',m:'把事情陈说出来。《水浒传》述说的是“官迫民反”的故事。'},
+      {w:'厌烦',m:'嫌麻烦、讨厌。情节烦琐的书，读着读着就让人心生厌烦。'},
+      {w:'朝代',m:'一个王朝统治的时代，如汉朝、唐朝。冰心从书里看朝代的兴亡盛衰。'},
+      {w:'兴亡盛衰',m:'兴起、灭亡、强盛、衰败，形容事物发展的全过程。'},
+      {w:'心动神移',m:'被深深打动、完全沉浸。读到好书时，冰心常常心动神移。'},
+      {w:'索然无味',m:'毫无趣味、枯燥无味。和“津津有味”正好相反。'},
+      {w:'栩栩如生',m:'形容描写或刻画得十分生动，像活的一样。好书里的人物栩栩如生。'},
+      {w:'无病而呻',m:'没有病却哼哼，讽刺矫揉造作、没有真情实感的文章。'},
+      {w:'矫揉造作',m:'故意做作、不自然。冰心不喜欢矫揉造作的书。'},
+      {w:'烦琐',m:'繁杂琐碎。情节烦琐是“坏书”的毛病之一。'},
+      {w:'堆砌',m:'把词句胡乱堆积在一起。只会堆砌词句，写不出好文章。'}
+    ];
+    var HM_POLYS=[
+      {c:'传',rows:[['chuán','传说 · 流传 · 宣传'],['zhuàn','传记 · 自传 · 《水浒传》《三国演义》人物传']],note:'课文考点：《水浒传》的“传”读 zhuàn，指记载人物故事的作品。'},
+      {c:'着',rows:[['zhuó','着装 · 着力 · 着手'],['zháo','着急 · 着凉 · 睡不着'],['zhe','看着 · 读着 · 比较着读']],note:'课文原词：冰心“挑选、比较着读”——这里的“着”读 zhe。'},
+      {c:'卷',rows:[['juàn','书卷 · 卷轴 · 读万卷书'],['juǎn','卷起 · 卷尺 · 狂风卷浪']],note:'课文原句：“读万卷书”里的“卷”读 juàn，指书籍。'},
+      {c:'兴',rows:[['xīng','兴亡 · 兴盛 · 兴衰'],['xìng','兴趣 · 高兴 · 兴致']],note:'一字两读都在课文里：“兴趣”读 xìng，“兴亡盛衰”读 xīng。'}
+    ];
+    var HM_QUIZ=[
+      {q:'“传”在《水浒传》里读哪个音？',opts:['chuán（传说）','zhuàn（传记）'],right:1,why:'对啦！记载人物故事的作品叫“传”，读 zhuàn，如传记、自传、《水浒传》。'},
+      {q:'“读万卷书”中“卷”读哪个音？',opts:['juàn（书卷）','juǎn（卷起）'],right:0,why:'对啦！表示书籍的“卷”读 juàn；把东西卷起来才读 juǎn。'},
+      {q:'“引起了我的兴趣”中“兴”读哪个音？',opts:['xīng（兴亡）','xìng（兴趣）'],right:1,why:'对啦！“兴趣、高兴”读 xìng；“兴亡、兴盛”才读 xīng。'},
+      {q:'“比较着读”中“着”读哪个音？',opts:['zhe（轻声）','zháo（着急）'],right:0,why:'对啦！跟在动词后面表示动作正在进行，读轻声 zhe，如看着、读着。'},
+      {q:'“津津有味”中“津”的意思是？',opts:['口水、唾液','渡口、码头'],right:0,why:'对啦！“津”是唾液，津津有味就是读得很有滋味、兴趣浓厚。'},
+      {q:'下面哪个词写错了？',opts:['矫揉造作','一知半结'],right:1,why:'对啦！是“一知半解”——知道得不全面，理解得不透彻。'}
+    ];
+    var HM_TL=[
+      {dot:'4',age:'四岁',t:'四岁 · 启蒙',b:'母亲开始教她读国文教科书。小小的冰心，从认字开始，推开了读书世界的大门。'},
+      {dot:'7',age:'七岁',t:'七岁 · 痴迷故事',b:'太喜欢听舅父讲故事了！等不及大人讲，她自己捧起《三国演义》读起来——虽然一知半解，却读得津津有味，还常被书中的人物感动得落泪。'},
+      {dot:'12',age:'十二三岁',t:'十二三岁 · 走进《红楼梦》',b:'开始读《红楼梦》，贾宝玉、林黛玉走进了她的生活。同一本书，年纪不同，读出的味道也不同。'},
+      {dot:'中',age:'中年以后',t:'中年以后 · 重读经典',b:'再读《红楼梦》，她有了全新的认识——好书值得一读再读，每读一遍都有新收获。'},
+      {dot:'80',age:'1980 年后',t:'1980 年后 · 读万卷书',b:'她挑选、比较着读了很多书：把《封神榜》《荡寇志》和《西游记》《水浒传》放在一起比，慢慢摸清了“好书”的标准。'}
+    ];
+    var HM_BOOKS=[
+      {img:'assets/book-sanguo.jpg',name:'三国演义',auth:'〔明〕罗贯中',alt:'《三国演义》真实封面：人民文学出版社黄色封面，黑色大字书名',feel:'七岁时一知半解地读，却读得津津有味，还常被书中人物感动得落泪——这是她爱上读书的起点。'},
+      {img:'assets/book-shuihu.jpg',name:'水浒传',auth:'〔明〕施耐庵',alt:'《水浒传》真实封面：武松打虎图，黑色大字书名',feel:'这部述说“官迫民反”的书，她尤其欣赏。林冲等人物栩栩如生、个性鲜明，是她心中“好书”的样子。'},
+      {img:'assets/book-honglou.jpg',name:'红楼梦',auth:'〔清〕曹雪芹',alt:'《红楼梦》真实封面：红色封面，林黛玉人物线描图',feel:'十二三岁开始读贾宝玉、林黛玉的故事；中年以后再读，又有了全新的认识——好书值得一读再读。'},
+      {img:'assets/book-xiyou.jpg',name:'西游记',auth:'〔明〕吴承恩',alt:'《西游记》真实封面：孙悟空线描图，黑色大字书名',feel:'晚年她把《西游记》和《封神榜》《荡寇志》比较着读，越比越觉得《西游记》情节精彩、人物鲜活，是真正的好书。'}
+    ];
+    function hmHead(kicker,minute,sticker,tilt){
+      return '<div class="hm-head"><span class="hm-kicker">'+esc(kicker)+'</span><span class="hm-minute">'+esc(minute)+'</span>'
+        +'<img class="hm-sticker '+(tilt||'ta')+'" src="assets/sticker-'+sticker+'.webp" alt=""></div>';
+    }
+    function hmStepBar(){
+      return '<div class="hm-stepbar"><button type="button" class="hm-bigbtn hm-step-btn">点我出现 →</button><span class="hm-stepcount"></span></div>';
+    }
+    function buildHandmadeDeck(t){
+      var S=[];
+      function push(hm,bg,title,html,foot){ S.push({type:'hm',hm:hm,bg:bg,title:title,html:html,foot:foot||''}); }
+      /* 1 封面 */
+      push('cover','cover','封面',
+        '<img class="hm-float tl" src="assets/sticker-fox.webp" alt=""><img class="hm-float tr" src="assets/sticker-panda.webp" alt="">'
+        +'<div><span class="hm-seal">第八单元 · 读书</span></div>'
+        +'<div class="hm-cover-title" data-edit>忆读书</div>'
+        +'<div class="hm-cover-author" data-edit>冰 心</div>'
+        +'<p class="hm-cover-quote" data-edit>“读书是我生命中最大的快乐。”</p>'
+        +'<div class="meta" style="justify-content:center"><span>统编版五年级上册 · 第 24 课</span><span>课时 45 分钟</span><span>课型 叙事散文</span></div>'
+        +'<p class="sub" data-edit style="background:rgba(255,255,255,.88);border-radius:999px;padding:.8cqw 2cqw;margin-top:auto">像放 PPT 一样上课：点「点我出现」一步步呈现内容；点生字、词语、封面，详解立刻出现。按 → 翻页，空格也可以。</p>');
+      /* 2 导入投票 */
+      push('poll','class','导入投票',
+        hmHead('情境导入','0–4 分钟','panda','ta')
+        +'<h3 data-edit>先来投个票：你最爱读哪一类书？</h3>'
+        +'<p class="sub" data-edit>举手太慢啦——请每位同学点选一项，全班的选择马上汇成图表。看看我们班的“阅读口味”和冰心奶奶小时候像不像。</p>'
+        +'<div class="hm-poll">'
+        +['📖 故事小说','🚀 科普百科','🎨 漫画绘本','🏯 历史名著'].map(function(x){
+            return '<button type="button" class="hm-poll-opt"><span>'+x+'</span><span class="bar-wrap"><span class="bar"></span></span><span class="cnt">0 票</span></button>';
+          }).join('')
+        +'</div>'
+        +'<div class="hm-note"><b>教师引导：</b>冰心七岁就迷上了《三国演义》。今天我们就跟着她，回忆一段“读书的童年”，看看她是怎样一步步爱上读书的。</div>');
+      /* 3 认识冰心 */
+      push('author','lib','认识冰心·照片与视频',
+        hmHead('作者名片','4–8 分钟','books','tb')
+        +'<h3 data-edit>认识冰心奶奶：看照片，听故事</h3>'
+        +'<div class="hm-author"><div>'
+        +'<img class="hm-portrait" src="assets/bingxin-real.jpg" alt="冰心晚年伏案写作的真实照片：白发苍苍的冰心戴着眼镜，在书房里低头写字">'
+        +'<p class="hm-cap">冰心晚年伏案写作（真实照片）</p></div>'
+        +'<div><div class="hm-card"><h4 data-edit>冰心（1900—1999）</h4>'
+        +'<p data-edit>原名<b>谢婉莹</b>，福建长乐人，中国现代著名作家、诗人、翻译家、儿童文学作家。代表作有诗集《繁星》《春水》，散文集《寄小读者》，还有孩子们爱读的《小橘灯》。</p>'
+        +'<p data-edit>她活了 99 岁，读书读了一辈子。这篇《忆读书》写于她晚年，是她把一生的读书经验，专门讲给小朋友们听的。笔名“冰心”出自唐诗“一片冰心在玉壶”——心像玉壶里的冰一样纯洁清澈。</p></div>'
+        +'<a class="hm-vlink" href="https://www.bilibili.com/en/video/BV15pTLzuEZG/" target="_blank" rel="noopener"><span class="play">▶</span><span><b>视频 · 《忆读书》课文精讲</b><small>“读书好，多读书，读好书”——点开观看（Bilibili，需联网）</small></span></a>'
+        +'<a class="hm-vlink" href="https://local.cctv.com/2025/10/30/ARTIpUZoNKSoRGUYsCPdVt22251030.shtml" target="_blank" rel="noopener"><span class="play">▶</span><span><b>视频 · 纪念冰心诞辰 125 周年</b><small>央视网报道：走近冰心文学馆，看看她读书写作的地方（需联网）</small></span></a>'
+        +'</div></div>'
+        +'<div class="hm-note"><b>互动：</b>看完照片先猜一猜：这位奶奶年轻时最爱读什么书？再播放精讲视频的开头一分钟，带着问题走进课文。</div>');
+      /* 4 生字地图 */
+      push('chars','pattern','生字地图·会写13字',
+        hmHead('字词闯关 · 一','8–13 分钟','fox','ta')
+        +'<h3 data-edit>生字地图：本课要会写的 13 个字，点哪个学哪个</h3>'
+        +'<p class="sub" data-edit>舅、津、宴、凯、趣、述、勉、贾、衰、遣、刊、朴、某——点任意一个字，下方立刻出现它的拼音、组词、课文原句和书写贴士。全部点亮才算过关！</p>'
+        +'<div class="hm-charmap hm-step on">'
+        +HM_CHARS.map(function(it,i){
+            return '<button type="button" class="hm-char" data-i="'+i+'" data-words="'+esc(it.words)+'" data-sent="'+esc(it.sent)+'" data-tip="'+esc(it.tip)+'" data-label="'+esc(it.c+' · '+it.py)+'"><span class="big">'+esc(it.c)+'</span><span class="py">'+esc(it.py)+'</span></button>';
+          }).join('')
+        +'</div>'
+        +'<div class="hm-card hm-detail hm-step"><h4 class="hm-cd-title">先点一个生字试试</h4><p class="hm-cd-words">13 个生字都在上面的地图里，点哪个，学哪个。</p><p class="hm-cd-sent" style="font-family:\'Noto Serif SC\',serif;color:#1f5f56"></p><p class="hm-cd-tip"></p></div>'
+        +'<p class="sub hm-step hm-char-progress">已点亮 0 / 13 个生字</p>'
+        +hmStepBar());
+      /* 5 会认字 + 词语 */
+      push('words','class','会认字与词语15',
+        hmHead('字词闯关 · 二','13–17 分钟','books','tb')
+        +'<h3 data-edit>会认字补充 + 词语加油站（15 个词语）</h3>'
+        +'<p class="sub" data-edit>课文里还有一批“会认字”，藏在名著的人名和故事里。点一点，看看你认不认识；再点词语，意思马上出现。</p>'
+        +'<div class="hm-step on"><span class="hm-tag">会认字（点一点自测）</span><div class="hm-ren">'
+        +HM_REN.map(function(it){
+            return '<button type="button" class="hm-ren-chip" data-py="'+esc(it.py)+'" data-w="'+esc(it.w)+'"><b>'+esc(it.c)+'</b> 点我</button>';
+          }).join('')
+        +'</div><p class="sub">提示：斩（三国斩将）、葛（诸葛亮）、浒（水浒传）、鲁（鲁智深）、煞（天罡地煞）、寇（荡寇志）、栩（栩栩如生）、呻（无病而呻）、琐（烦琐）、篇（一篇）。</p></div>'
+        +'<div class="hm-step"><span class="hm-tag">词语表 · 点词语看意思</span><div class="hm-words">'
+        +HM_WORDS.map(function(it){
+            return '<button type="button" class="hm-word" data-mean="'+esc(it.m)+'">'+esc(it.w)+'</button>';
+          }).join('')
+        +'</div><div class="hm-card" style="margin-top:1.2cqw;min-height:9cqw"><h4 class="hm-word-title">点上面的任意词语</h4><p class="hm-word-mean">津津有味、公事、一知半解……本课 15 个重点词语都在这里，点哪个，意思出现哪个。</p></div></div>'
+        +hmStepBar());
+      /* 6 多音字 */
+      push('poly','pattern','多音字四兄弟',
+        hmHead('字词闯关 · 三','17–20 分钟','owl','ta')
+        +'<h3 data-edit>多音字四兄弟：传、着、卷、兴，点开看读音</h3>'
+        +'<p class="sub" data-edit>同一个字，换个场合就换个读音。点开每张卡，对照课文里的原词读一读——读对了，再进入抢答赛！</p>'
+        +'<div class="hm-poly">'
+        +HM_POLYS.map(function(it){
+            var rows=it.rows.map(function(r){ return '<p><b>'+esc(r[0])+'</b>　'+esc(r[1])+'</p>'; }).join('');
+            return '<button type="button" class="hm-poly-card"><span class="big">'+esc(it.c)+'</span><span class="reads">'+rows+'<p style="color:#b03a2e">'+esc(it.note)+'</p></span><span class="tap">点击展开读音</span></button>';
+          }).join('')
+        +'</div>'
+        +'<div class="hm-note"><b>易错提醒：</b>《水浒传》的“传”读 zhuàn 不读 chuán；“读万卷书”的“卷”读 juàn；“兴趣”的“兴”读 xìng，“兴亡”的“兴”读 xīng。</div>');
+      /* 7 抢答赛 */
+      push('quiz','class','多音字抢答赛',
+        hmHead('字词闯关 · 四','20–23 分钟','owl','tb')
+        +'<h3 data-edit>多音字抢答赛 <span class="hm-quiz-score" style="color:#1f5f56">得分 0 / 0</span></h3>'
+        +HM_QUIZ.map(function(it,qi){
+            return '<div class="hm-quiz-block"><p class="hm-quiz-q">第 '+(qi+1)+' 题：'+esc(it.q)+'</p><div class="hm-quiz-opts">'
+              +it.opts.map(function(o,oi){ return '<button type="button" class="hm-quiz-opt" data-right="'+(oi===it.right?1:0)+'">'+esc(o)+'</button>'; }).join('')
+              +'</div><p class="hm-quiz-why">'+esc(it.why)+'</p></div>';
+          }).join('')
+        +'<div class="hm-note"><b>玩法：</b>全班一起喊出答案，再请一位同学上来点选。答对有解析，答错也不扣分——抢答重在参与！</div>');
+      /* 8 课文三部分 */
+      push('struct','pattern','课文三部分',
+        hmHead('整体感知','23–26 分钟','fox','tb')
+        +'<h3 data-edit>默读课文：全文可以分成哪三部分？</h3>'
+        +'<p class="sub" data-edit>先带着问题默读全文，然后用“点我出现”一张一张揭晓，对照检查自己的划分——这就是 PPT 式的逐步呈现。</p>'
+        +'<div class="hm-struct">'
+        +'<div class="hm-card hm-step"><span class="num">壹</span><h4>第 1 自然段</h4><p><b>开篇点题：</b>“读书是我生命中最大的快乐”，一句话引出下文的回忆。</p></div>'
+        +'<div class="hm-card hm-step"><span class="num">贰</span><h4>第 2–10 自然段</h4><p><b>读书经历与体会：</b>童年读书经历（2–8 段），后来的读书体会、怎样挑选和比较好书（9–10 段）。这是全文的主体。</p></div>'
+        +'<div class="hm-card hm-step"><span class="num">叁</span><h4>第 11–12 自然段</h4><p><b>总结赠言：</b>把多年读书感悟写出来送给儿童——“读书好，多读书，读好书。”</p></div>'
+        +'</div>'
+        +hmStepBar()
+        +'<div class="hm-note"><b>语文要素：</b>本单元要学会“根据需要梳理信息，把握内容要点”。分清三部分，就是梳理的第一步。</div>');
+      /* 9 四大名著封面 */
+      push('books','lib','四大名著封面',
+        hmHead('梳理信息 · 一','26–30 分钟','books','ta')
+        +'<h3 data-edit>冰心的书房：四本名著的真实封面，点封面放大看</h3>'
+        +'<p class="sub" data-edit>这四本书，冰心从小读到老。下面是它们<b>真实的封面</b>，每本下面都有一句冰心对它的感受——点任意一本的封面，下方就能放大看清。</p>'
+        +'<div class="hm-books">'
+        +HM_BOOKS.map(function(b){
+            return '<div class="hm-book"><button type="button" class="hm-book-btn" data-img="'+b.img+'" data-name="《'+esc(b.name)+'》" data-feel="'+esc(b.feel)+'"><img src="'+b.img+'" alt="'+esc(b.alt)+'"></button>'
+              +'<h4>'+esc(b.name)+'</h4><p class="auth">'+esc(b.auth)+'</p>'
+              +'<p class="feel"><b>冰心的感受：</b>'+esc(b.feel)+'</p><p class="zoom">🔍 点封面放大看</p></div>';
+          }).join('')
+        +'</div>'
+        +'<div class="hm-card hm-book-detail"><img class="hm-bd-img" src="assets/book-sanguo.jpg" alt="名著封面放大预览"><div><p><b class="hm-bd-name"></b></p><p class="hm-bd-feel"></p></div></div>');
+      /* 10 时间轴 */
+      push('timeline','lib','读书时间轴',
+        hmHead('梳理信息 · 二','30–33 分钟','panda','tb')
+        +'<h3 data-edit>冰心的读书时间轴：点一点年龄节点</h3>'
+        +'<div class="hm-tl"><div class="hm-tl-nodes">'
+        +HM_TL.map(function(it,i){
+            return '<button type="button" class="hm-tl-node'+(i===1?' on':'')+'" data-t="'+esc(it.t)+'" data-b="'+esc(it.b)+'"><span class="hm-tl-dot">'+esc(it.dot)+'</span><span class="age">'+esc(it.age)+'</span></button>';
+          }).join('')
+        +'</div></div>'
+        +'<div class="hm-card" style="margin-top:1.6cqw;border-left:1cqw solid #b03a2e;min-height:11cqw"><h4 class="hm-tl-title">'+esc(HM_TL[1].t)+'</h4><p class="hm-tl-body">'+esc(HM_TL[1].b)+'</p></div>'
+        +'<div class="hm-note"><b>互动：</b>每点开一个节点，请一位同学用一句话复述这段经历——谁能把五个节点连起来讲成一个完整的故事？</div>');
+      /* 11 经历表 */
+      push('table','pattern','读书经历表',
+        hmHead('梳理信息 · 三','33–36 分钟','fox','ta')
+        +'<h3 data-edit>读书经历表：先自己填，再点空格对答案</h3>'
+        +'<table class="hm-table"><tr><th style="width:20%">时间</th><th style="width:36%">读的书</th><th>感受 / 收获</th></tr>'
+        +[['七岁','《三国演义》','一知半解，却津津有味，被故事深深吸引'],
+           ['十二三岁','《红楼梦》','对书中人物产生兴趣，开始自己品味'],
+           ['中年以后','再读《红楼梦》','有了全新认识，读出了小时候读不出的味道'],
+           ['1980 年后','《封神榜》《荡寇志》与《西游记》《水浒传》比较着读','学会挑选、比较，认清什么样的书是好书']
+          ].map(function(r){ return '<tr><td>'+r[0]+'</td><td>'+r[1]+'</td><td><button type="button" class="hm-blank">'+r[2]+'</button></td></tr>'; }).join('')
+        +'</table>'
+        +'<div class="hm-note"><b>方法点拨：</b>圈画关键词句、分条列出、借助表格——这就是“梳理信息”的三件法宝，正好对应课后第 1 题。</div>');
+      /* 12 好书的标准 */
+      push('goodbook','lib','好书的标准',
+        hmHead('品读感悟','36–38 分钟','books','tb')
+        +'<h3 data-edit>冰心眼里，什么样的书是“好书”？</h3>'
+        +'<div class="hm-two">'
+        +'<div class="hm-card hm-step"><h4>✅ 让人心动神移的书</h4><p>人物<b>栩栩如生、个性鲜明</b>，故事情节精彩，情感<b>真实质朴</b>——读起来放不下，读完还想读。</p><p class="sub">如《三国演义》里的关羽、诸葛亮，《水浒传》里的林冲。</p></div>'
+        +'<div class="hm-card hm-step"><h4>❌ 让人索然无味的书</h4><p>情节<b>烦琐</b>，人物<b>矫揉造作</b>，词语只是<b>堆砌</b>——读着读着就心生厌倦。</p><p class="sub">如她比较后放下的《封神榜》《荡寇志》。</p></div>'
+        +'</div>'
+        +'<p class="sub hm-step" style="margin-top:1.2cqw">小组讨论 2 分钟：用这把“尺子”量一量你最近读的一本书——它是好书吗？说出你的理由。</p>'
+        +hmStepBar()
+        +'<div class="hm-note"><b>教师提示：</b>选书标准没有标准答案，重在“言之有据”：能引用书中人物和情节来说明，就是好发言。</div>');
+      /* 13 辩论 */
+      push('debate','class','小小辩论会',
+        hmHead('思辨讨论','38–41 分钟','owl','ta')
+        +'<h3 data-edit>小小辩论会：“一知半解地读”，好不好？</h3>'
+        +'<div class="hm-debate">'
+        +'<div class="hm-side yes"><h4>正方：好！</h4><ul><li>先被故事吸引，才会爱上读书</li><li>不懂的地方，长大重读自然会懂</li><li>冰心自己就是这样读《三国演义》的</li></ul><button type="button" class="vote hm-vote" data-side="yes">支持正方 +1</button><div class="vcount hm-yes-count">0</div></div>'
+        +'<div class="hm-side no"><h4>反方：不好！</h4><ul><li>囫囵吞枣，容易误解书的意思</li><li>养成不求甚解的坏习惯</li><li>读书贵在思考，不能只看热闹</li></ul><button type="button" class="vote hm-vote" data-side="no">支持反方 +1</button><div class="vcount hm-no-count">0</div></div>'
+        +'</div>'
+        +'<div class="hm-vs"><span class="hm-tag">正方</span><div class="hm-vs-bar"><div class="hm-vs-yes" style="width:50%"></div><div class="hm-vs-no" style="width:50%"></div></div><span class="hm-tag">反方</span></div>'
+        +'<div class="hm-note"><b>结合“阅读链接”：</b>叶圣陶、张天翼等作家小时候也是先“读”进去再慢慢懂的。辩论后请双方各派一名代表，结合自己的读书经历发言（课后第 2 题）。</div>');
+      /* 14 九字赠言 */
+      push('nine','pattern','九字赠言',
+        hmHead('总结全文','41–43 分钟','panda','ta')
+        +'<h3 data-edit>九个字，三层意思：点开卡片看答案</h3>'
+        +'<div class="hm-three">'
+        +[['读书好','开卷有益。','读书是生命中最大的快乐，能给人带来无穷的收获。'],
+           ['多读书','博览群书。','读得越多，眼界越宽，比较的眼光也越准。'],
+           ['读好书','择善而读。','要读对身心发展有益的书，学会挑选和比较。']
+          ].map(function(x){ return '<div class="hm-card hm-open-card"><div class="word">'+x[0]+'</div><p>点我揭晓</p><div class="mean"><p><b>'+x[1]+'</b>'+x[2]+'</p></div></div>'; }).join('')
+        +'</div>'
+        +'<p class="sub" data-edit style="text-align:center;margin-top:1.4cqw;font-family:\'Noto Serif SC\',serif;font-size:2.6cqw">这九个字，是冰心对自己一生读书的总结，也是对我们下一代的殷切期望。</p>'
+        +'<div class="hm-note"><b>互动：</b>全班齐读三遍，一遍比一遍慢——把这句话读进心里。</div>');
+      /* 15 护照 + 作业 */
+      push('passport','lib','读书护照与作业',
+        hmHead('拓展收尾','43–45 分钟','panda','tb')
+        +'<h3 data-edit>盖满你的“读书护照”</h3>'
+        +'<div class="hm-two-eq"><div class="hm-passport"><h4>📘 我的读书护照</h4>'
+        +'<p>这学期每完成一项阅读任务，就请老师（或自己）点亮一枚印章：</p>'
+        +'<div class="hm-stamps">'
+        +['读完一本名著','重读一本旧书','比较两本书','分享读书方法','做满一张经历表'].map(function(x){ return '<button type="button" class="hm-stamp">'+x+'</button>'; }).join('')
+        +'</div><p class="hm-stamp-hint" style="color:#c9d6f5;margin-top:.8cqw">已点亮 0 / 5 枚印章</p></div>'
+        +'<div class="hm-card"><h4>📝 课后作业</h4>'
+        +'<p>1. 回顾、梳理自己搜集到的<b>名人读书方法</b>，填进表格（课后第 3 题）。</p>'
+        +'<p>2. 挑一种最适合自己的方法，坚持用它读完下一本书。</p>'
+        +'<p>3. 为下节课的<b>“读书方法分享会”</b>准备一个 1 分钟发言。</p>'
+        +'<p style="text-align:center;margin-top:1cqw"><button type="button" class="hm-bigbtn hm-finish">下课啦，谢谢大家！</button></p>'
+        +'<p class="hm-finish-msg" style="text-align:center;color:#b03a2e;font-weight:700"></p></div></div>'
+        +'<img class="hm-float br" src="assets/sticker-owl.webp" alt="">');
+      return {topic:t, slides:S, handmade:true};
+    }
+
+    /* ---------- 生成课件 ---------- */
+    function currentTopic(){
+      if(state.custom){
+        return {
+          title:state.custom, grade:state.grade||(state.stage+" · 待定年级"), author:"",
+          intro:"先想一想：关于「"+state.custom+"」，你已经知道什么？最想弄明白的是什么？把问题写下来，这节课我们一起解决它。",
+          tasks: state.tpl==="B"
+            ? ["旧工具盘点：这节课要用到的旧知识","情境问题：从一个真实问题出发","动手操作：拼一拼、画一画、算一算","归纳结论：把发现写成一句话","例题分步：跟着板书一步一步做","判断说理：这样做对吗，说说理由"]
+            : state.tpl==="C"
+            ? ["情境歌谣：跟着节奏读一读","认读新知：大字配大图，一个一个认","小游戏：读对一个，得一个","描红书写：一笔一画写端正","齐读背诵：加上动作读"]
+            : ["走近作者：先认识写文章的人","初读全文：标出读不懂的地方","分段细读：一段一个问题","梳理结构：用一条线把全文串起来","讨论交流：说说你的看法","读写迁移：把收获写进自己的话里"],
+          quiz:{q:"关于本课内容，下列说法正确的是？（老师可在「改字」里换成本课的检测题）",
+                opts:["结合课文 / 例题逐句判断","只凭第一感觉选","跳过这一题"], ans:0,
+                hint:"检测题要回到课文原文或推导过程里找依据，不能凭感觉。"},
+          vote:{q:"学完这一课，你最大的感受是？", a:"豁然开朗，原来如此", b:"还有地方没弄懂，想再练练"},
+          keys:["关键词一（改字填写）","关键词二（改字填写）","关键词三（改字填写）"],
+          custom:true
+        };
+      }
+      return state.lesson;
+    }
+
+    /* 《江南》式收集游戏：有本课数据用本课数据，没有就用任务与关键词现组（骨架） */
+    function buildGame(t, tpl){
+      if(t.game) return t.game;
+      var items=t.tasks.map(function(task){
+        var h=task.split("：")[0], b=task.indexOf("：")>=0?task.slice(task.indexOf("：")+1):task;
+        return {f:h, b:b};
+      });
+      t.keys.forEach(function(k){ items.push({f:k, b:"本课关键词："+k+"。说一说它是什么意思，再用它说一句话。"}); });
+      return {
+        title: tpl==="B" ? "收集游戏：点开一张卡，说出你的发现" : "识字游戏：读对一个，得一个",
+        unit: tpl==="B" ? "个发现" : "张卡片",
+        items: items.slice(0,9)
+      };
+    }
+    function buildDeck(){
+      var t=currentTopic();
+      if(!t){ toast("先选一课，或在左边输入自己的课题"); return null; }
+      if(t.handmade && !state.custom) return buildHandmadeDeck(t);
+      var tpl=state.tpl, mins=state.minutes;
+      var perExplore = tpl==="B" ? "动手做：先自己试，再和同桌对一对。" : tpl==="C" ? "大声读：加上动作，读给大家听。" : "细读这一段，带着问题找答案。";
+      var slides=[];
+      slides.push({type:"cover", kicker:"封面", title:"《"+t.title+"》"+(t.author?" · "+t.author:""),
+        body:"", meta:[state.stage+" · "+state.subject, t.grade, TPL_NAMES[tpl], mins+" 分钟一课时"]});
+      slides.push({type:"lead", kicker:"情境导入 · 0–5 分钟", title:"先来想一想", body:t.intro,
+        foot:"导入只抛问题，不讲新知识——让学生先开口。"});
+      slides.push({type:"cards", kicker:"旧知唤醒 · 快问快答", title: tpl==="B" ? "今天要用的旧工具" : "先热热身",
+        cards: t.keys.map(function(k,i){ return {h:"问题 "+(i+1), front:"想一想：和「"+k+"」有关的旧知识是什么？", back:k+" —— 这一点今天还会用到。"}; }),
+        foot:"点任意一张卡，翻开看参考要点。"});
+      t.tasks.forEach(function(task,i){
+        slides.push({type:"task", kicker:"新知探究 · 第 "+(i+1)+" 站", title:task.split("：")[0],
+          body:(task.indexOf("：")>=0 ? task.slice(task.indexOf("：")+1) : task),
+          lead:perExplore, num:i+1,
+          foot:"一屏一个任务，做完再往下走。"});
+      });
+      if(state.fun!=="精简"){
+        var order=t.tasks.map(function(x){ return x.split("：")[0]; });
+        slides.push({type:"sort", kicker:"顺序挑战 · 排一排", title:"把这节课的环节排回正确顺序",
+          items:order, foot:"按课堂推进的先后，依次点下面的环节。"});
+        slides.push({type:"game", kicker:"互动游戏 · 点一点收集", title:buildGame(t,tpl).title, game:buildGame(t,tpl),
+          foot:"像《江南》的钓鱼游戏一样：读对一个，得一个，集满有奖励。"});
+      }
+      slides.push({type:"quiz", kicker:"随堂检测 · 判对错", title:"检验一下", quiz:t.quiz,
+        foot:"答错没关系——先点提示，再想一想。"});
+      if(state.fun==="丰富" || state.fun==="标准"){
+        slides.push({type:"vote", kicker:"投票讨论 · 说说你的看法", title:t.vote.q, vote:t.vote,
+          foot:"举手也行，点按钮也行——重要的是说出理由。"});
+      }
+      if(state.fun==="丰富"){
+        slides.push({type:"cards", talk:true, kicker:"说一说 · 迁移应用", title:"把今天学的，用到自己的话里",
+          cards: t.tasks.slice(0,3).map(function(task,i){
+            var h=task.split("：")[0];
+            return {h:"话题 "+(i+1), front:"围绕「"+h+"」，你能举一个自己的例子吗？点卡看提示。", back:"可以从自己的生活里找例子：先说发生了什么，再说它和「"+h+"」有什么关系。"};
+          }),
+          foot:"点任意一张卡，翻开看发言提示。"});
+      }
+      slides.push({type:"blanks", kicker: tpl==="B" ? "公式 / 概念填空" : "挖空背诵 · 点一点揭晓",
+        title: t.blanksTitle || "本课关键词，记牢它",
+        keys: t.blanks || t.keys, foot:"先自己在心里默念，再点横线揭晓。"});
+      slides.push({type:"summary", kicker:"小结 · 学生自己说", title:"今天我们学了什么",
+        cards:[
+          {h:"知识", front:"", back:"", text: t.keys.join(" · ")},
+          {h:"方法", front:"", back:"", text: tpl==="B" ? "动手操作 → 观察发现 → 归纳结论 → 应用说理" : "读 → 想 → 议 → 写，一段一段推进"},
+          {h:"思想", front:"", back:"", text: tpl==="B" ? "把新问题转化成学过的旧问题" : "读书和思考要联系自己的生活"}
+        ], foot:"请三位同学各说一行，老师只补充。"});
+      slides.push({type:"homework", kicker:"分层作业", title:"课后任务",
+        cards:[
+          {h:"必做", text:"完成课后练习第 1–2 题 / 朗读课文一遍并签字"},
+          {h:"选做", text:"把今天的一个发现，讲给家里人听，并记下他们的问题"},
+          {h:"口头", text:"预习下一课，标出一个最想问的问题"}
+        ], foot:"作业分三层，人人有事做，学有余力再拔高。"});
+      return {topic:t, slides:slides};
+    }
+
+    /* ---------- 渲染放映区 ---------- */
+    var deckData=null;
+    var ART={
+      cover:"assets/art-cover.webp", lead:"assets/art-reading.webp", cards:"assets/art-owl.webp",
+      sort:"assets/art-panda.webp", quiz:"assets/art-hands.webp", vote:"assets/art-hands.webp",
+      game:"assets/art-reading.webp", talk:"assets/art-hands.webp",
+      blanks:"assets/art-owl.webp", summary:"assets/art-cover.webp", homework:"assets/art-panda.webp"
+    };
+    var ART_ALT={
+      cover:"卡通配图：五个孩子乘着一本大书在云朵和热气球之间探险",
+      lead:"卡通配图：两个孩子在树下读书，小狐狸在旁边听",
+      cards:"卡通配图：戴眼镜的猫头鹰老师站在小黑板前",
+      task:"卡通配图：孩子们在课堂上探索发现",
+      sort:"卡通配图：背书包的小熊猫和它的作业本",
+      quiz:"卡通配图：孩子们在教室里高高举手抢答",
+      vote:"卡通配图：孩子们在教室里高高举手抢答",
+      game:"卡通配图：孩子们在荷塘边玩收集游戏",
+      talk:"卡通配图：孩子们在教室里举手发言",
+      blanks:"卡通配图：戴眼镜的猫头鹰老师站在小黑板前",
+      summary:"卡通配图：五个孩子乘着一本大书在云朵和热气球之间探险",
+      homework:"卡通配图：背书包的小熊猫和它的作业本"
+    };
+    /* 《江南》标准选图：先用本课自己的场景图；没有场景图时按这一页讲的内容选最贴合的卡通图 */
+    function artFor(s){
+      var t=deckData?deckData.topic:null;
+      var key=s.talk?"talk":s.type;
+      if(t && t.scenes && t.scenes[key]) return t.scenes[key];
+      if(s.type==="task"){
+        var txt=(s.title||"")+" "+(s.body||"");
+        if(/[数算拼图角圆方拼剪面积体积公式]/.test(txt)) return "assets/art-math.webp";
+        if(/[字词拼音认读写]/.test(txt)) return "assets/art-owl.webp";
+        if(/[答讨论说抢]/.test(txt)) return "assets/art-hands.webp";
+        if(state.tpl==="B") return "assets/art-math.webp";
+        return (s.num%2===1) ? "assets/art-reading.webp" : "assets/art-owl.webp";
+      }
+      return ART[key]||ART[s.type]||"assets/art-reading.webp";
+    }
+    /* 每页配图都带一句画面说明，写清这张图画的是课文里的什么 */
+    function sceneCaption(s){
+      var t=deckData?deckData.topic:null;
+      var key=s.talk?"talk":s.type;
+      if(t && t.sceneCaps && t.sceneCaps[key]) return t.sceneCaps[key];
+      if(s.type==="cover") return "封面画面："+(t?t.title:"")+"的故事从这里开始";
+      if(s.type==="lead") return "导入画面：先看图猜一猜，这节课要讲什么";
+      if(s.type==="task") return "这一站的画面："+(s.body||s.title||"");
+      if(s.type==="game") return "游戏画面：读对一个，得一个";
+      if(s.type==="quiz") return "抢答画面：想好了再举手";
+      if(s.type==="vote"||s.talk) return "讨论画面：说说你的看法";
+      if(s.type==="blanks") return "背诵画面：把藏起来的字一个个找回来";
+      if(s.type==="summary") return "回顾画面：今天的故事讲完了";
+      if(s.type==="homework") return "作业画面：把今天学的带回家";
+      return "画面：和这一页的内容一起看";
+    }
+    function slideHTML(s, idx){
+      if(s.type==="hm"){
+        return '<section class="slide hm hm-bg-'+s.bg+'" data-i="'+idx+'">'+s.html+'</section>';
+      }
+      var h='<section class="slide st-'+s.type+(s.type==="cover"?" cover":"")+'" data-i="'+idx+'">';
+      if(s.type==="cover"){
+        h+='<div class="kicker" data-edit>'+esc(state.stage+" · "+state.subject+" · "+TPL_NAMES[state.tpl])+'</div>'
+          +'<h3 data-edit>'+esc(s.title)+'</h3>'
+          +'<p class="lead" data-edit>一节课，一个问题链，一步一步往前走。</p>'
+          +'<div class="meta">'+s.meta.map(function(m){ return "<span>"+esc(m)+"</span>"; }).join("")+'</div>'
+          +'<img class="cover-banner" src="'+artFor(s)+'" alt="'+esc(ART_ALT.cover)+'">'
+          +'<p class="cover-cap"><b>本页画面：</b>'+esc(sceneCaption(s))+' —— 配图贴合课文，是《江南》定的标准。</p>';
+      } else if(s.type==="lead"){
+        h+='<div class="kicker">'+esc(s.kicker)+'</div><h3 data-edit>'+esc(s.title)+'</h3>'
+          +'<p class="lead" data-edit>'+esc(s.body)+'</p>';
+      } else if(s.type==="task"){
+        h+='<div class="kicker">'+esc(s.kicker)+'</div><h3 data-edit>'+esc(s.title)+'</h3>'
+          +'<p class="lead" data-edit>'+esc(s.body)+'</p>'
+          +'<p class="task-more" data-edit>'+esc(s.lead)+'</p>'
+          +'<button type="button" class="task-go">点我出现 →</button>';
+      } else if(s.type==="cards"){
+        h+='<div class="kicker">'+esc(s.kicker)+'</div><h3 data-edit>'+esc(s.title)+'</h3><div class="cards">'
+          + s.cards.map(function(c){
+              return '<button type="button" class="mini-card reveal-card"><span class="front"><b data-edit>'+esc(c.h)+'</b><span data-edit>'+esc(c.front)+'</span><br><span class="tap">点一点翻开 →</span></span><span class="back"><b data-edit>'+esc(c.h)+'</b><span data-edit>'+esc(c.back)+'</span></span></button>';
+            }).join("") + '</div>'
+          + '<p class="flip-count">已翻开 <b class="flip-n">0</b> / '+s.cards.length+' 张卡</p>';
+      } else if(s.type==="game"){
+        h+='<div class="kicker">'+esc(s.kicker)+'</div><h3 data-edit>'+esc(s.title)+'</h3><div class="game-grid">'
+          + s.game.items.map(function(it,i){
+              return '<button type="button" class="game-chip" data-gi="'+i+'" data-b="'+esc(it.b)+'">'+esc(it.f)+'<small>点我</small></button>';
+            }).join("") + '</div>'
+          + '<div class="game-detail"><h4 class="game-dt">先点一张卡试试</h4><p class="game-db">读对一个，得一个——像《江南》里钓鱼一样，把卡片一张张集满。</p></div>'
+          + '<p class="game-count">已收集 <b class="game-n">0</b> / '+s.game.items.length+' '+esc(s.game.unit)+'</p>'
+          + '<button type="button" class="game-reset">放回重来</button>';
+      } else if(s.type==="sort"){
+        var shuffled=s.items.map(function(x,i){ return {x:x,o:i}; });
+        for(var i=shuffled.length-1;i>0;i--){ var j=Math.floor(Math.random()*(i+1)); var tmp=shuffled[i]; shuffled[i]=shuffled[j]; shuffled[j]=tmp; }
+        h+='<div class="kicker">'+esc(s.kicker)+'</div><h3 data-edit>'+esc(s.title)+'</h3><div class="sort-list">'
+          + shuffled.map(function(it){ return '<button type="button" class="sort-item" data-order="'+it.o+'">'+esc(it.x)+'</button>'; }).join("")
+          + '</div><p class="sort-progress">已排对 <b class="sort-count">0</b> / '+s.items.length+' 个</p>';
+      } else if(s.type==="quiz"){
+        h+='<div class="kicker">'+esc(s.kicker)+'</div><h3 data-edit>'+esc(s.quiz.q)+'</h3><div class="opt-list">'
+          + s.quiz.opts.map(function(o,i){ return '<button type="button" class="opt" data-ans="'+(i===s.quiz.ans?1:0)+'">'+esc("ABC"[i])+"．"+esc(o)+'</button>'; }).join("")
+          + '</div><div class="feedback" aria-live="polite"></div>'
+          + '<button type="button" class="hint-btn">卡住了？点提示</button><p class="hint-text" hidden>'+esc(s.quiz.hint)+'</p>';
+      } else if(s.type==="vote"){
+        h+='<div class="kicker">'+esc(s.kicker)+'</div><h3 data-edit>'+esc(s.title)+'</h3><div class="vote-row">'
+          + '<button type="button" class="vote-btn" data-vote="a">'+esc(s.vote.a)+'</button>'
+          + '<button type="button" class="vote-btn" data-vote="b">'+esc(s.vote.b)+'</button></div>'
+          + '<div class="vote-bar"><div class="vote-fill"></div></div>'
+          + '<p class="vote-count">已投票 0 人 · 左 <span class="va">0</span> 票 / 右 <span class="vb">0</span> 票（点按钮计票）</p>';
+      } else if(s.type==="blanks"){
+        h+='<div class="kicker">'+esc(s.kicker)+'</div><h3 data-edit>'+esc(s.title)+'</h3><p class="blank-line">'
+          + s.keys.map(function(k){ return '<button type="button" class="blank" data-word="'+esc(k)+'">'+esc(k)+'</button>'; }).join("　·　")
+          + '</p><p>先默念，再点击横线揭晓答案。</p>'
+          + '<p class="blank-count">已揭晓 <b class="blank-n">0</b> / '+s.keys.length+' 个</p>';
+      } else if(s.type==="summary"){
+        h+='<div class="kicker">'+esc(s.kicker)+'</div><h3 data-edit>'+esc(s.title)+'</h3><div class="sum-grid">'
+          + s.cards.map(function(c){ return '<div class="mini-card"><b data-edit>'+esc(c.h)+'</b><span data-edit>'+esc(c.text)+'</span></div>'; }).join("") + '</div>';
+      } else if(s.type==="homework"){
+        h+='<div class="kicker">'+esc(s.kicker)+'</div><h3 data-edit>'+esc(s.title)+'</h3><div class="hw-list">'
+          + s.cards.map(function(c){ return '<div class="mini-card"><b data-edit>'+esc(c.h)+'</b><span data-edit>'+esc(c.text)+'</span></div>'; }).join("") + '</div>';
+      }
+      if(s.type!=="cover"){
+        h+='<figure class="art-wrap"><figcaption class="art-cap"><span>画面：'+esc(sceneCaption(s))+'</span></figcaption>'
+          +'<img class="slide-art" src="'+artFor(s)+'" alt="'+esc(ART_ALT[s.type]||ART_ALT.task)+'"></figure>';
+      }
+      if(s.foot) h+='<div class="foot">'+esc(s.foot)+'</div>';
+      h+='</section>';
+      return h;
+    }
+
+    function renderDeck(){
+      var stage=$("#stage");
+      stage.innerHTML=deckData.slides.map(slideHTML).join("");
+      if(deckData.handmade){
+        $("#deckTitle").innerHTML="《"+esc(deckData.topic.title)+"》手做定版<span>五年级上册 · 共 15 页 · 13 个生字 · 4 个多音字 · 冰心真实照片 · 四本真实封面 · 卡通背景 + 每页贴纸</span>";
+      } else {
+        $("#deckTitle").innerHTML="《"+esc(deckData.topic.title)+"》<span>"+esc(deckData.topic.grade)+" · "+esc(TPL_NAMES[state.tpl])+" · 卡通版 · 共 "+deckData.slides.length+" 屏 · 《江南》标准：每页课文画面图 + 每页可点</span>";
+      }
+      var tr=$("#thumbRow"); tr.innerHTML="";
+      deckData.slides.forEach(function(s,i){
+        var b=document.createElement("button");
+        b.type="button"; b.className="thumb";
+        b.textContent=(i+1)+". "+(s.type==="cover"?"封面":(s.title||s.kicker));
+        b.addEventListener("click", function(){ goTo(i); });
+        tr.appendChild(b);
+      });
+      state.idx=0; state.votes={a:0,b:0}; state.sortDone=0;
+      showSlide();
+      bindSlideEvents();
+    }
+    function showSlide(){
+      $$("#stage .slide").forEach(function(el,i){ el.classList.toggle("on", i===state.idx); });
+      $$("#thumbRow .thumb").forEach(function(el,i){ el.setAttribute("aria-current", i===state.idx?"true":"false"); });
+      $("#pageInfo").textContent=(state.idx+1)+" / "+deckData.slides.length;
+      $("#progressFill").style.width=((state.idx+1)/deckData.slides.length*100)+"%";
+      $("#prevBtn").disabled=state.idx===0;
+      $("#nextBtn").disabled=state.idx===deckData.slides.length-1;
+      applyEditing();
+    }
+    function goTo(i){
+      if(!deckData) return;
+      state.idx=Math.max(0, Math.min(deckData.slides.length-1, i));
+      showSlide();
+    }
+    function bindSlideEvents(){
+      $$("#stage .reveal-card").forEach(function(c){
+        c.addEventListener("click", function(){
+          c.classList.toggle("flipped");
+          var wrap=c.closest(".slide"); var n=wrap.querySelector(".flip-n");
+          if(n) n.textContent=wrap.querySelectorAll(".reveal-card.flipped").length;
+        });
+      });
+      /* 《江南》式分步呈现：探究页先藏操作提示，点「点我出现」再揭晓 */
+      $$("#stage .task-go").forEach(function(b){
+        b.addEventListener("click", function(){
+          var wrap=b.closest(".slide"); var m=wrap.querySelector(".task-more");
+          if(m) m.classList.add("on");
+          b.textContent="已出现 ✓"; b.disabled=true;
+        });
+      });
+      /* 收集游戏（仿《江南》钓鱼）：点卡得卡，计数，可重置 */
+      $$("#stage .slide").forEach(function(slide){
+        var chips=slide.querySelectorAll(".game-chip");
+        if(!chips.length) return;
+        var got={};
+        function draw(){
+          var n=slide.querySelector(".game-n"); if(n) n.textContent=Object.keys(got).length;
+        }
+        chips.forEach(function(ch){
+          ch.addEventListener("click", function(){
+            got[ch.dataset.gi]=true;
+            ch.classList.add("got");
+            var f=ch.childNodes[0].textContent;
+            slide.querySelector(".game-dt").textContent=f;
+            slide.querySelector(".game-db").textContent=ch.dataset.b||"";
+            draw();
+            if(Object.keys(got).length===chips.length) toast("集满啦，全部收集成功！🏅");
+          });
+        });
+        var rs=slide.querySelector(".game-reset");
+        if(rs) rs.addEventListener("click", function(){
+          got={}; chips.forEach(function(ch){ ch.classList.remove("got"); }); draw();
+          slide.querySelector(".game-dt").textContent="先点一张卡试试";
+          slide.querySelector(".game-db").textContent="读对一个，得一个——像《江南》里钓鱼一样，把卡片一张张集满。";
+        });
+      });
+      $$("#stage .opt").forEach(function(o){
+        o.addEventListener("click", function(){
+          var wrap=o.closest(".slide"); var fb=wrap.querySelector(".feedback");
+          wrap.querySelectorAll(".opt").forEach(function(x){ x.classList.remove("right","wrong"); });
+          if(o.dataset.ans==="1"){ o.classList.add("right"); fb.textContent="答对了！说说你是怎么想的。"; fb.className="feedback ok"; }
+          else { o.classList.add("wrong"); fb.textContent="再想想——可以点下面的提示。"; fb.className="feedback no"; }
+        });
+      });
+      $$("#stage .hint-btn").forEach(function(b){
+        b.addEventListener("click", function(){
+          var t=b.parentElement.querySelector(".hint-text"); if(t) t.hidden=!t.hidden;
+        });
+      });
+      $$("#stage .vote-btn").forEach(function(b){
+        b.addEventListener("click", function(){
+          state.votes[b.dataset.vote]++;
+          var wrap=b.closest(".slide");
+          var total=state.votes.a+state.votes.b;
+          wrap.querySelector(".vote-fill").style.width=(total? state.votes.a/total*100 : 50)+"%";
+          wrap.querySelector(".va").textContent=state.votes.a;
+          wrap.querySelector(".vb").textContent=state.votes.b;
+          wrap.querySelector(".vote-count").firstChild.textContent="已投票 "+total+" 人 · 左 ";
+        });
+      });
+      $$("#stage .sort-item").forEach(function(b){
+        b.addEventListener("click", function(){
+          if(b.classList.contains("done")) return;
+          if(+b.dataset.order===state.sortDone){
+            b.classList.add("done"); state.sortDone++;
+            var wrap=b.closest(".slide"); var c=wrap.querySelector(".sort-count"); if(c) c.textContent=state.sortDone;
+            if(state.sortDone===deckData.slides[state.idx].items.length) toast("顺序排对了，全部过关！");
+          } else {
+            b.classList.add("shake");
+            setTimeout(function(){ b.classList.remove("shake"); },450);
+            toast("这个环节还没到，再想想先发生什么");
+          }
+        });
+      });
+      $$("#stage .blank").forEach(function(b){
+        b.addEventListener("click", function(){
+          b.classList.toggle("shown");
+          var wrap=b.closest(".slide"); var n=wrap.querySelector(".blank-n");
+          if(n) n.textContent=wrap.querySelectorAll(".blank.shown").length;
+        });
+      });
+      bindHandmadeEvents();
+    }
+    /* ---------- 手做定版《忆读书》互动绑定 ---------- */
+    function bindHandmadeEvents(){
+      /* 逐步呈现 */
+      $$("#stage .slide.hm").forEach(function(slide){
+        var steps=Array.prototype.slice.call(slide.querySelectorAll(".hm-step"));
+        var btn=slide.querySelector(".hm-step-btn");
+        if(!btn||!steps.length) return;
+        var cnt=slide.querySelector(".hm-stepcount");
+        var idx=0; steps.forEach(function(s){ if(s.classList.contains("on")) idx++; });
+        function draw(){
+          if(cnt) cnt.textContent="已呈现 "+idx+" / "+steps.length;
+          btn.textContent=idx>=steps.length?"已全部呈现 ✓":"点我出现 →";
+          btn.disabled=idx>=steps.length; btn.style.opacity=idx>=steps.length?".45":"1";
+        }
+        btn.addEventListener("click", function(){ if(idx<steps.length){ steps[idx].classList.add("on"); idx++; draw(); } });
+        draw();
+      });
+      /* 导入投票 */
+      var pollCounts=[0,0,0,0];
+      $$("#stage .hm-poll-opt").forEach(function(btn,i){
+        btn.addEventListener("click", function(){
+          $$("#stage .hm-poll-opt").forEach(function(b){ b.classList.remove("picked"); });
+          btn.classList.add("picked"); pollCounts[i]++;
+          var sum=pollCounts.reduce(function(a,b){ return a+b; },0);
+          $$("#stage .hm-poll-opt").forEach(function(b,j){
+            b.querySelector(".bar").style.width=(sum?Math.round(pollCounts[j]/sum*100):0)+"%";
+            b.querySelector(".cnt").textContent=pollCounts[j]+" 票";
+          });
+        });
+      });
+      /* 生字地图 */
+      var seen={};
+      $$("#stage .hm-char").forEach(function(b){
+        b.addEventListener("click", function(){
+          var slide=b.closest(".slide");
+          slide.querySelectorAll(".hm-char").forEach(function(x){ x.classList.remove("now"); });
+          b.classList.add("now"); b.classList.add("seen"); seen[b.dataset.i]=true;
+          slide.querySelector(".hm-cd-title").textContent=b.dataset.label;
+          slide.querySelector(".hm-cd-words").textContent="组词："+b.dataset.words;
+          slide.querySelector(".hm-cd-sent").textContent=b.dataset.sent;
+          slide.querySelector(".hm-cd-tip").textContent=b.dataset.tip;
+          var n=Object.keys(seen).length;
+          var p=slide.querySelector(".hm-char-progress");
+          if(p) p.textContent="已点亮 "+n+" / 13 个生字"+(n===13?" —— 全部点亮，生字地图通关！🏅":"");
+        });
+      });
+      /* 会认字 */
+      $$("#stage .hm-ren-chip").forEach(function(b){
+        var ch=b.querySelector("b").textContent;
+        b.addEventListener("click", function(){
+          var on=b.classList.toggle("on");
+          b.innerHTML=on?("<b>"+esc(ch)+"</b> "+esc(b.dataset.py)+" · "+esc(b.dataset.w)):("<b>"+esc(ch)+"</b> 点我");
+        });
+      });
+      /* 词语 */
+      $$("#stage .hm-word").forEach(function(b){
+        b.addEventListener("click", function(){
+          var slide=b.closest(".slide");
+          slide.querySelectorAll(".hm-word").forEach(function(x){ x.classList.remove("on"); });
+          b.classList.add("on");
+          slide.querySelector(".hm-word-title").textContent=b.textContent;
+          slide.querySelector(".hm-word-mean").textContent=b.dataset.mean;
+        });
+      });
+      /* 多音字卡 */
+      $$("#stage .hm-poly-card").forEach(function(b){
+        b.addEventListener("click", function(){ b.classList.toggle("open"); });
+      });
+      /* 抢答赛 */
+      var answered=0, correct=0;
+      $$("#stage .hm-quiz-block").forEach(function(block){
+        block.querySelectorAll(".hm-quiz-opt").forEach(function(o){
+          o.addEventListener("click", function(){
+            if(block.classList.contains("done")) return;
+            block.classList.add("done"); answered++;
+            block.querySelectorAll(".hm-quiz-opt").forEach(function(x){
+              if(x.dataset.right==="1") x.classList.add("right");
+            });
+            if(o.dataset.right==="1"){ correct++; }
+            else { o.classList.add("wrong"); }
+            var sc=$("#stage .hm-quiz-score");
+            if(sc) sc.textContent="得分 "+correct+" / "+answered+(answered===6?" · 抢答结束，全班鼓掌！👏":"");
+          });
+        });
+      });
+      /* 四大名著封面放大 */
+      $$("#stage .hm-book-btn").forEach(function(b){
+        b.addEventListener("click", function(){
+          var slide=b.closest(".slide"); var d=slide.querySelector(".hm-book-detail");
+          if(!d) return;
+          d.classList.add("show");
+          d.querySelector(".hm-bd-img").src=b.dataset.img;
+          d.querySelector(".hm-bd-img").alt=b.dataset.name+"真实封面（放大）";
+          d.querySelector(".hm-bd-name").textContent=b.dataset.name;
+          d.querySelector(".hm-bd-feel").textContent="冰心的感受："+b.dataset.feel;
+          d.scrollIntoView({block:"nearest",behavior:"smooth"});
+        });
+      });
+      /* 时间轴 */
+      $$("#stage .hm-tl-node").forEach(function(n){
+        n.addEventListener("click", function(){
+          var slide=n.closest(".slide");
+          slide.querySelectorAll(".hm-tl-node").forEach(function(x){ x.classList.remove("on"); });
+          n.classList.add("on");
+          slide.querySelector(".hm-tl-title").textContent=n.dataset.t;
+          slide.querySelector(".hm-tl-body").textContent=n.dataset.b;
+        });
+      });
+      /* 经历表挖空 */
+      $$("#stage .hm-blank").forEach(function(b){
+        b.addEventListener("click", function(){ b.classList.toggle("show"); });
+      });
+      /* 九字卡片 */
+      $$("#stage .hm-open-card").forEach(function(c){
+        c.addEventListener("click", function(){ c.classList.toggle("open"); });
+      });
+      /* 辩论 */
+      var dv={yes:0,no:0};
+      $$("#stage .hm-vote").forEach(function(b){
+        b.addEventListener("click", function(){
+          dv[b.dataset.side]++;
+          var slide=b.closest(".slide");
+          slide.querySelector(".hm-yes-count").textContent=dv.yes;
+          slide.querySelector(".hm-no-count").textContent=dv.no;
+          var sum=dv.yes+dv.no, yp=sum?Math.round(dv.yes/sum*100):50;
+          slide.querySelector(".hm-vs-yes").style.width=yp+"%";
+          slide.querySelector(".hm-vs-no").style.width=(100-yp)+"%";
+        });
+      });
+      /* 读书护照 */
+      var stamps=0;
+      $$("#stage .hm-stamp").forEach(function(s){
+        s.addEventListener("click", function(){
+          var got=s.classList.toggle("got"); stamps+=got?1:-1;
+          var hint=s.closest(".slide").querySelector(".hm-stamp-hint");
+          if(hint) hint.textContent="已点亮 "+stamps+" / 5 枚印章"+(stamps===5?" —— 护照盖满啦，你就是读书小达人！🏅":"");
+        });
+      });
+      $$("#stage .hm-finish").forEach(function(b){
+        b.addEventListener("click", function(){
+          var m=b.closest(".slide").querySelector(".hm-finish-msg");
+          if(m) m.textContent="🎉 读书好，多读书，读好书——下课！";
+        });
+      });
+    }
+    function applyEditing(){
+      $$("#stage .slide").forEach(function(el){
+        el.dataset.editing=state.editing?"true":"false";
+        el.querySelectorAll("[data-edit]").forEach(function(n){ n.contentEditable=state.editing?"true":"false"; });
+      });
+    }
+
+    $("#controls").addEventListener("submit", function(e){
+      e.preventDefault();
+      state.custom=$("#customTitle").value.trim();
+      state.grade=$("#gradeInput").value.trim();
+      var d=buildDeck();
+      if(!d) return;
+      deckData=d; renderDeck();
+      toast("已生成《"+d.topic.title+"》，共 "+d.slides.length+" 屏，点「下一屏」开始上课");
+      $("#stage").scrollIntoView({behavior:"smooth", block:"nearest"});
+    });
+    $("#prevBtn").addEventListener("click", function(){ goTo(state.idx-1); });
+    $("#nextBtn").addEventListener("click", function(){ goTo(state.idx+1); });
+    $("#restartBtn").addEventListener("click", function(){ if(deckData) goTo(0); });
+    document.addEventListener("keydown", function(e){
+      if(!deckData) return;
+      var tag=(e.target.tagName||"").toLowerCase();
+      if(tag==="input"||tag==="select"||tag==="textarea"||e.target.isContentEditable) return;
+      if(tag==="button" && (e.key===" "||e.key==="Enter")) return;
+      if(e.key==="ArrowRight"||e.key===" "){ e.preventDefault(); goTo(state.idx+1); }
+      if(e.key==="ArrowLeft"){ e.preventDefault(); goTo(state.idx-1); }
+    });
+    $("#editToggle").addEventListener("click", function(){
+      state.editing=!state.editing;
+      this.setAttribute("aria-pressed", state.editing?"true":"false");
+      this.textContent="改字："+(state.editing?"开":"关");
+      applyEditing();
+      if(state.editing) toast("已开启改字：直接点课件上的文字就能改，点空白处保存到本屏");
+    });
+
+    /* ---------- 手做定版导出用的样式与脚本（与放映区同款） ---------- */
+    var HM_CSS=[
+      ".slide.hm{overflow-y:auto;background-size:cover;background-position:center;flex-direction:column}",
+      ".slide.hm-bg-pattern{background-image:linear-gradient(180deg,rgba(253,250,242,.90),rgba(253,250,242,.94)),url(\"assets/bg-pattern.webp\")}",
+      ".slide.hm-bg-lib{background-image:linear-gradient(180deg,rgba(253,250,242,.88),rgba(253,250,242,.93)),url(\"assets/bg-library.webp\")}",
+      ".slide.hm-bg-class{background-image:linear-gradient(180deg,rgba(253,250,242,.87),rgba(253,250,242,.93)),url(\"assets/bg-classroom.webp\")}",
+      ".slide.hm-bg-cover{background-image:linear-gradient(180deg,rgba(253,250,242,.86) 0%,rgba(253,250,242,.62) 34%,rgba(253,250,242,.10) 62%,rgba(253,250,242,0) 80%),url(\"assets/bg-cover.webp\");background-position:center bottom;align-items:center;text-align:center}",
+      ".hm-head{display:flex;align-items:center;gap:1.2cqw;margin-bottom:.6cqw}",
+      ".hm-kicker{font-size:1.9cqw;font-weight:700;letter-spacing:.18em;color:#b03a2e}",
+      ".hm-minute{margin-left:auto;background:#1f5f56;color:#fff;border-radius:999px;padding:.5cqw 1.4cqw;font-size:1.8cqw;font-weight:700}",
+      ".hm-sticker{width:5.6cqw;height:5.6cqw;object-fit:cover;border-radius:50%;border:.45cqw solid #fff;box-shadow:0 .6cqw 1.6cqw rgba(60,45,20,.22)}",
+      ".hm-sticker.ta{transform:rotate(-5deg)}.hm-sticker.tb{transform:rotate(5deg)}",
+      ".slide.hm h3{font-size:3.9cqw}",
+      ".slide.hm p,.slide.hm li{font-size:2.15cqw;line-height:1.6}",
+      ".slide.hm .sub{color:#5c5344}",
+      ".hm-note{margin-top:auto;background:#fff8e6;border:1.5px dashed #c79a3b;border-radius:1.4cqw;padding:1cqw 1.6cqw;font-size:1.95cqw;color:#7a5c14;line-height:1.6}",
+      ".hm-note b{color:#b03a2e}",
+      ".hm-card{border:1.5px solid #ddd0b8;border-radius:1.6cqw;background:#fffdf7;padding:1.6cqw 1.8cqw}",
+      ".hm-card h4{font-size:2.5cqw;margin:0 0 .6cqw}",
+      ".hm-card p{margin:.2cqw 0}",
+      ".hm-seal{display:inline-block;background:#b03a2e;color:#fff;padding:.6cqw 1.4cqw;border-radius:.8cqw;letter-spacing:.3em;font-size:2cqw;transform:rotate(-2deg)}",
+      ".hm-cover-title{font-size:9cqw;font-weight:900;letter-spacing:.12em;margin:1cqw 0 .4cqw;line-height:1.15}",
+      ".hm-cover-author{font-size:3cqw;color:#5c5344;letter-spacing:.5em}",
+      ".hm-cover-quote{font-size:2.8cqw;color:#1f5f56;margin-top:1.2cqw}",
+      ".slide.hm .meta{display:flex;gap:1.4cqw;flex-wrap:wrap;margin-top:1.6cqw;justify-content:center}",
+      ".slide.hm .meta span{background:#fff;border:1.5px solid #ddd0b8;border-radius:999px;padding:.6cqw 1.6cqw;font-size:2cqw;color:#5c5344}",
+      ".hm-float{position:absolute;z-index:3;pointer-events:none;object-fit:cover;background:#fff;border:.5cqw solid #fff;box-shadow:0 1cqw 2.6cqw rgba(60,90,130,.28);border-radius:50%;aspect-ratio:1}",
+      ".hm-float.tl{top:3%;left:2.5%;width:12cqw;transform:rotate(-7deg)}",
+      ".hm-float.tr{top:3%;right:2.5%;width:13.5cqw;transform:rotate(6deg)}",
+      ".hm-float.br{bottom:3%;right:2.5%;width:10.5cqw;transform:rotate(5deg)}",
+      ".hm-poll{display:grid;gap:1.1cqw;margin-top:1cqw}",
+      ".hm-poll-opt{display:flex;align-items:center;gap:1.4cqw;background:#fff;border:.35cqw solid #ddd0b8;border-radius:1.6cqw;padding:1.2cqw 1.6cqw;text-align:left;font-size:2.3cqw;width:100%;font-weight:600;cursor:pointer;font:inherit;color:inherit}",
+      ".hm-poll-opt .bar-wrap{flex:1;height:1.1cqw;background:#efe7d3;border-radius:999px;overflow:hidden}",
+      ".hm-poll-opt .bar{display:block;height:100%;width:0;background:linear-gradient(90deg,#c79a3b,#b03a2e);border-radius:999px}",
+      ".hm-poll-opt .cnt{font-weight:700;color:#b03a2e;min-width:7cqw;text-align:right}",
+      ".hm-poll-opt.picked{border-color:#b03a2e;background:#fdf1ec}",
+      ".hm-author{display:grid;grid-template-columns:26cqw 1fr;gap:1.8cqw;margin-top:.6cqw;align-items:start}",
+      ".hm-portrait{border-radius:1.6cqw;border:1.5px solid #ddd0b8;display:block;width:100%}",
+      ".hm-cap{font-size:1.8cqw;color:#5c5344;text-align:center;margin-top:.6cqw}",
+      ".hm-vlink{display:flex;align-items:center;gap:1.2cqw;background:#fff;border:.3cqw solid #ddd0b8;border-radius:1.6cqw;padding:1cqw 1.5cqw;text-decoration:none;color:inherit;margin-top:1cqw}",
+      ".hm-vlink .play{width:4.4cqw;height:4.4cqw;border-radius:50%;background:#b03a2e;color:#fff;display:flex;align-items:center;justify-content:center;font-size:2cqw;flex:none}",
+      ".hm-vlink b{font-size:2.2cqw;display:block}",
+      ".hm-vlink span small{display:block;font-size:1.8cqw;color:#5c5344}",
+      ".hm-charmap{display:grid;grid-template-columns:repeat(7,1fr);gap:.9cqw;margin-top:1cqw}",
+      ".hm-char{background:#1f5f56;color:#fff;border:none;border-radius:1.6cqw;padding:1cqw .3cqw .8cqw;display:flex;flex-direction:column;align-items:center;font:inherit;cursor:pointer}",
+      ".hm-char .big{font-size:3.6cqw;font-weight:900;line-height:1.15}",
+      ".hm-char .py{font-size:1.7cqw;opacity:.85}",
+      ".hm-char.seen{background:#fff;color:#1f5f56;box-shadow:inset 0 0 0 .35cqw #c79a3b}",
+      ".hm-char.now{outline:.5cqw solid #b03a2e;outline-offset:1px}",
+      ".hm-detail{margin-top:1.4cqw;border-left:1cqw solid #b03a2e}",
+      ".hm-ren{display:flex;flex-wrap:wrap;gap:.9cqw;margin-top:.8cqw}",
+      ".hm-ren-chip{background:#fff;border:.3cqw solid #ddd0b8;border-radius:999px;padding:.7cqw 1.5cqw;font-size:2.1cqw;cursor:pointer;font:inherit;color:inherit}",
+      ".hm-ren-chip b{font-size:2.5cqw;color:#b03a2e}",
+      ".hm-ren-chip.on{border-color:#b03a2e;background:#fdf1ec}",
+      ".hm-tag{display:inline-block;background:#e3efe9;color:#1f5f56;border-radius:.8cqw;padding:.3cqw 1cqw;font-size:1.9cqw;font-weight:700}",
+      ".hm-words{display:flex;flex-wrap:wrap;gap:.9cqw;margin-top:.8cqw}",
+      ".hm-word{background:#fff;border:.3cqw solid #ddd0b8;border-radius:1.2cqw;padding:.8cqw 1.5cqw;font-size:2.2cqw;font-weight:700;cursor:pointer;font:inherit;color:inherit}",
+      ".hm-word.on{border-color:#1f5f56;background:#e3efe9;color:#1f5f56}",
+      ".hm-poly{display:grid;grid-template-columns:repeat(4,1fr);gap:1.4cqw;margin-top:1cqw}",
+      ".hm-poly-card{background:#fff;border:.3cqw solid #ddd0b8;border-radius:1.8cqw;padding:1.5cqw;text-align:left;width:100%;cursor:pointer;font:inherit;color:inherit}",
+      ".hm-poly-card .big{font-size:4.6cqw;font-weight:900;color:#b03a2e;line-height:1}",
+      ".hm-poly-card .reads{display:none;margin-top:.8cqw}",
+      ".hm-poly-card.open{border-color:#b03a2e;background:#fff8f2}",
+      ".hm-poly-card.open .reads{display:block}",
+      ".hm-poly-card .reads p{margin:.4cqw 0;font-size:1.95cqw}",
+      ".hm-poly-card .reads b{color:#1f5f56}",
+      ".hm-poly-card .tap{font-size:1.7cqw;color:#b9a888;margin-top:.6cqw;display:block}",
+      ".hm-poly-card.open .tap{display:none}",
+      ".hm-quiz-q{font-size:3cqw;font-weight:700;margin:.6cqw 0 1.2cqw}",
+      ".hm-quiz-opts{display:grid;grid-template-columns:1fr 1fr;gap:1.2cqw}",
+      ".hm-quiz-opt{background:#fff;border:.3cqw solid #ddd0b8;border-radius:1.6cqw;padding:1.3cqw 1.6cqw;font-size:2.2cqw;text-align:left;cursor:pointer;font:inherit;color:inherit;width:100%}",
+      ".hm-quiz-opt.right{border-color:#1f5f56;background:#e3efe9}",
+      ".hm-quiz-opt.wrong{border-color:#b03a2e;background:#fbeae7}",
+      ".hm-quiz-block{border-top:1.5px dashed #ddd0b8;padding-top:1cqw;margin-top:1.2cqw}",
+      ".hm-quiz-why{display:none;font-weight:700;color:#1f5f56;font-size:2.05cqw;margin-top:.7cqw;line-height:1.6}",
+      ".hm-quiz-block.done .hm-quiz-why{display:block}",
+      ".hm-struct{display:grid;grid-template-columns:1fr 1.6fr 1fr;gap:1.4cqw;margin-top:1.2cqw}",
+      ".hm-struct .num{font-size:3.4cqw;color:#b03a2e;font-weight:900}",
+      ".hm-books{display:grid;grid-template-columns:repeat(4,1fr);gap:1.4cqw;margin-top:1cqw}",
+      ".hm-book{background:#fffdf7;border:1.5px solid #ddd0b8;border-radius:1.6cqw;padding:1.2cqw;text-align:center}",
+      ".hm-book button{background:none;border:none;padding:0;width:100%;cursor:pointer}",
+      ".hm-book img{width:100%;height:19cqw;object-fit:contain;background:#fff;border:1px solid #ddd0b8;border-radius:1cqw;display:block}",
+      ".hm-book h4{letter-spacing:.12em;margin:.8cqw 0 .1cqw;font-size:2.5cqw}",
+      ".hm-book .auth{font-size:1.8cqw;color:#5c5344;margin:0}",
+      ".hm-book .feel{font-size:1.9cqw;color:#5c5344;line-height:1.6;text-align:left;margin:.6cqw 0 0}",
+      ".hm-book .feel b{color:#b03a2e}",
+      ".hm-book .zoom{font-size:1.6cqw;color:#b9a888;margin:.5cqw 0 0}",
+      ".hm-book-detail{margin-top:1.2cqw;display:none;gap:1.6cqw;align-items:flex-start}",
+      ".hm-book-detail.show{display:flex}",
+      ".hm-book-detail img{width:20cqw;max-height:30cqw;object-fit:contain;background:#fff;border:1px solid #ddd0b8;border-radius:1cqw}",
+      ".hm-book-detail p{font-size:2.05cqw;line-height:1.65}",
+      ".hm-book-detail b{color:#b03a2e}",
+      ".hm-tl{position:relative;margin-top:1.6cqw}",
+      ".hm-tl::before{content:'';position:absolute;left:0;right:0;top:1.9cqw;height:.7cqw;background:linear-gradient(90deg,#c79a3b,#b03a2e);border-radius:99px}",
+      ".hm-tl-nodes{display:flex;justify-content:space-between;position:relative}",
+      ".hm-tl-node{background:none;border:none;display:flex;flex-direction:column;align-items:center;gap:.6cqw;width:20%;padding:0;cursor:pointer;font:inherit;color:inherit}",
+      ".hm-tl-dot{width:3.8cqw;height:3.8cqw;border-radius:50%;background:#fff;border:.5cqw solid #c79a3b;display:flex;align-items:center;justify-content:center;font-weight:900;color:#b03a2e;z-index:1;font-size:2cqw}",
+      ".hm-tl-node.on .hm-tl-dot{background:#b03a2e;color:#fff;border-color:#b03a2e;transform:scale(1.15)}",
+      ".hm-tl-node .age{font-weight:700;font-size:2cqw}",
+      ".hm-table{width:100%;border-collapse:collapse;background:#fff;border-radius:1.6cqw;overflow:hidden;font-size:2.05cqw;margin-top:1cqw}",
+      ".hm-table th{background:#1f5f56;color:#fff;padding:1cqw 1.2cqw;text-align:left}",
+      ".hm-table td{padding:1cqw 1.2cqw;border-top:1px solid #ddd0b8;line-height:1.6;vertical-align:top}",
+      ".hm-blank{display:inline-block;min-width:10cqw;border:none;border-bottom:.35cqw dashed #b03a2e;color:transparent;border-radius:.4cqw;cursor:pointer;padding:0 .5cqw;background:transparent;font:inherit;text-align:left}",
+      ".hm-blank.show{color:#b03a2e;font-weight:700;background:#fdf1ec}",
+      ".hm-blank::after{content:'点我揭晓';font-size:1.6cqw;color:#b9a888}",
+      ".hm-blank.show::after{content:''}",
+      ".hm-debate{display:grid;grid-template-columns:1fr 1fr;gap:1.5cqw;margin-top:1cqw}",
+      ".hm-side{border-radius:1.8cqw;padding:1.6cqw;color:#fff}",
+      ".hm-side.yes{background:#1f5f56}.hm-side.no{background:#b03a2e}",
+      ".hm-side h4{margin:.1cqw 0 .6cqw;font-size:2.7cqw;color:#fff}",
+      ".hm-side ul{margin:.3cqw 0 1cqw;padding-left:2.6cqw;line-height:1.7}",
+      ".hm-side li{font-size:2cqw;color:#fff}",
+      ".hm-side .vote{background:rgba(255,255,255,.16);border:.3cqw solid rgba(255,255,255,.75);color:#fff;border-radius:1cqw;width:100%;font-weight:700;font-size:2.2cqw;padding:.9cqw;cursor:pointer;font:inherit}",
+      ".hm-side .vcount{text-align:center;margin-top:.7cqw;font-size:3.2cqw;font-weight:900}",
+      ".hm-vs{display:flex;align-items:center;gap:1.2cqw;margin-top:1.4cqw}",
+      ".hm-vs-bar{flex:1;height:1.9cqw;border-radius:99px;overflow:hidden;display:flex;background:#e7dcc2}",
+      ".hm-vs-yes{background:#1f5f56}.hm-vs-no{background:#b03a2e}",
+      ".hm-three{display:grid;grid-template-columns:repeat(3,1fr);gap:1.5cqw;margin-top:1.2cqw}",
+      ".hm-three .hm-card{text-align:center;cursor:pointer}",
+      ".hm-three .word{font-size:4.2cqw;font-weight:900;color:#b03a2e}",
+      ".hm-three .mean{display:none;margin-top:.7cqw;text-align:left}",
+      ".hm-three .hm-card.open .mean{display:block}",
+      ".hm-three .hm-card.open{border-color:#b03a2e}",
+      ".hm-passport{background:linear-gradient(135deg,#274b8f,#1d3a6e);color:#eef3ff;border-radius:1.8cqw;padding:1.8cqw 2cqw}",
+      ".hm-passport h4{letter-spacing:.2em;color:#fff;font-size:2.5cqw;margin:0 0 .6cqw}",
+      ".hm-passport p{color:#eef3ff}",
+      ".hm-stamps{display:flex;gap:1.1cqw;flex-wrap:wrap;margin-top:1cqw}",
+      ".hm-stamp{border:.4cqw dashed rgba(255,255,255,.55);color:rgba(255,255,255,.8);border-radius:50%;width:9.5cqw;height:9.5cqw;display:flex;align-items:center;justify-content:center;font-size:1.8cqw;background:none;transform:rotate(-6deg);cursor:pointer;font:inherit;text-align:center;padding:.5cqw;line-height:1.4}",
+      ".hm-stamp.got{border-style:solid;border-color:#e8b64c;color:#e8b64c;background:rgba(232,182,76,.12);font-weight:700}",
+      ".hm-bigbtn{background:#b03a2e;color:#fff;border:none;border-radius:1.2cqw;padding:1.1cqw 2.2cqw;font-size:2.2cqw;font-weight:700;cursor:pointer;font:inherit}",
+      ".hm-two{display:grid;grid-template-columns:1fr 1fr;gap:1.5cqw;margin-top:.8cqw}",
+      ".hm-two-eq{display:grid;grid-template-columns:1.15fr 1fr;gap:1.5cqw;margin-top:.8cqw}",
+      ".hm-step{opacity:.14;filter:grayscale(.6);pointer-events:none}",
+      ".hm-step.on{opacity:1;filter:none;pointer-events:auto}",
+      ".hm-stepbar{display:flex;align-items:center;gap:1.2cqw;margin-top:1.2cqw}",
+      ".hm-stepcount{font-size:1.9cqw;color:#5c5344}",
+      "@media(max-width:560px){.hm-author,.hm-two,.hm-two-eq,.hm-debate,.hm-three,.hm-struct{grid-template-columns:1fr}.hm-poly,.hm-books{grid-template-columns:repeat(2,1fr)}.hm-charmap{grid-template-columns:repeat(4,1fr)}.hm-quiz-opts{grid-template-columns:1fr}}"
+    ].join("\n");
+    var HM_JS=[
+      "document.querySelectorAll('.slide.hm').forEach(function(slide){",
+      "  var steps=Array.prototype.slice.call(slide.querySelectorAll('.hm-step'));var btn=slide.querySelector('.hm-step-btn');if(!btn||!steps.length)return;",
+      "  var cnt=slide.querySelector('.hm-stepcount');var idx=0;steps.forEach(function(s){if(s.classList.contains('on'))idx++;});",
+      "  function draw(){if(cnt)cnt.textContent='已呈现 '+idx+' / '+steps.length;btn.textContent=idx>=steps.length?'已全部呈现 ✓':'点我出现 →';btn.disabled=idx>=steps.length;btn.style.opacity=idx>=steps.length?'.45':'1';}",
+      "  btn.addEventListener('click',function(){if(idx<steps.length){steps[idx].classList.add('on');idx++;draw();}});draw();",
+      "});",
+      "var PC=[0,0,0,0];",
+      "document.querySelectorAll('.hm-poll-opt').forEach(function(btn,i){btn.addEventListener('click',function(){",
+      "  document.querySelectorAll('.hm-poll-opt').forEach(function(b){b.classList.remove('picked')});btn.classList.add('picked');PC[i]++;",
+      "  var sum=PC.reduce(function(a,b){return a+b},0);",
+      "  document.querySelectorAll('.hm-poll-opt').forEach(function(b,j){b.querySelector('.bar').style.width=(sum?Math.round(PC[j]/sum*100):0)+'%';b.querySelector('.cnt').textContent=PC[j]+' 票';});",
+      "})});",
+      "var SEEN={};",
+      "document.querySelectorAll('.hm-char').forEach(function(b){b.addEventListener('click',function(){",
+      "  var s=b.closest('.slide');s.querySelectorAll('.hm-char').forEach(function(x){x.classList.remove('now')});b.classList.add('now');b.classList.add('seen');SEEN[b.dataset.i]=true;",
+      "  s.querySelector('.hm-cd-title').textContent=b.dataset.label;s.querySelector('.hm-cd-words').textContent='组词：'+b.dataset.words;",
+      "  s.querySelector('.hm-cd-sent').textContent=b.dataset.sent;s.querySelector('.hm-cd-tip').textContent=b.dataset.tip;",
+      "  var n=Object.keys(SEEN).length;var p=s.querySelector('.hm-char-progress');if(p)p.textContent='已点亮 '+n+' / 13 个生字'+(n===13?' —— 全部点亮，生字地图通关！':'');",
+      "})});",
+      "document.querySelectorAll('.hm-ren-chip').forEach(function(b){var ch=b.querySelector('b').textContent;b.addEventListener('click',function(){",
+      "  var on=b.classList.toggle('on');b.innerHTML=on?('<b>'+ch+'</b> '+b.dataset.py+' · '+b.dataset.w):('<b>'+ch+'</b> 点我');",
+      "})});",
+      "document.querySelectorAll('.hm-word').forEach(function(b){b.addEventListener('click',function(){",
+      "  var s=b.closest('.slide');s.querySelectorAll('.hm-word').forEach(function(x){x.classList.remove('on')});b.classList.add('on');",
+      "  s.querySelector('.hm-word-title').textContent=b.textContent;s.querySelector('.hm-word-mean').textContent=b.dataset.mean;",
+      "})});",
+      "document.querySelectorAll('.hm-poly-card').forEach(function(b){b.addEventListener('click',function(){b.classList.toggle('open')})});",
+      "var QA=0,QC=0;",
+      "document.querySelectorAll('.hm-quiz-block').forEach(function(block){block.querySelectorAll('.hm-quiz-opt').forEach(function(o){o.addEventListener('click',function(){",
+      "  if(block.classList.contains('done'))return;block.classList.add('done');QA++;",
+      "  block.querySelectorAll('.hm-quiz-opt').forEach(function(x){if(x.dataset.right==='1')x.classList.add('right')});",
+      "  if(o.dataset.right==='1'){QC++;}else{o.classList.add('wrong');}",
+      "  var sc=document.querySelector('.hm-quiz-score');if(sc)sc.textContent='得分 '+QC+' / '+QA+(QA===6?' · 抢答结束，全班鼓掌！':'');",
+      "})})});",
+      "document.querySelectorAll('.hm-book-btn').forEach(function(b){b.addEventListener('click',function(){",
+      "  var s=b.closest('.slide');var d=s.querySelector('.hm-book-detail');if(!d)return;d.classList.add('show');",
+      "  d.querySelector('.hm-bd-img').src=b.dataset.img;d.querySelector('.hm-bd-name').textContent=b.dataset.name;",
+      "  d.querySelector('.hm-bd-feel').textContent='冰心的感受：'+b.dataset.feel;",
+      "})});",
+      "document.querySelectorAll('.hm-tl-node').forEach(function(n){n.addEventListener('click',function(){",
+      "  var s=n.closest('.slide');s.querySelectorAll('.hm-tl-node').forEach(function(x){x.classList.remove('on')});n.classList.add('on');",
+      "  s.querySelector('.hm-tl-title').textContent=n.dataset.t;s.querySelector('.hm-tl-body').textContent=n.dataset.b;",
+      "})});",
+      "document.querySelectorAll('.hm-blank').forEach(function(b){b.addEventListener('click',function(){b.classList.toggle('show')})});",
+      "document.querySelectorAll('.hm-open-card').forEach(function(c){c.addEventListener('click',function(){c.classList.toggle('open')})});",
+      "var DV={yes:0,no:0};",
+      "document.querySelectorAll('.hm-vote').forEach(function(b){b.addEventListener('click',function(){",
+      "  DV[b.dataset.side]++;var s=b.closest('.slide');s.querySelector('.hm-yes-count').textContent=DV.yes;s.querySelector('.hm-no-count').textContent=DV.no;",
+      "  var sum=DV.yes+DV.no,yp=sum?Math.round(DV.yes/sum*100):50;s.querySelector('.hm-vs-yes').style.width=yp+'%';s.querySelector('.hm-vs-no').style.width=(100-yp)+'%';",
+      "})});",
+      "var ST=0;",
+      "document.querySelectorAll('.hm-stamp').forEach(function(s){s.addEventListener('click',function(){",
+      "  var got=s.classList.toggle('got');ST+=got?1:-1;var h=s.closest('.slide').querySelector('.hm-stamp-hint');",
+      "  if(h)h.textContent='已点亮 '+ST+' / 5 枚印章'+(ST===5?' —— 护照盖满啦，你就是读书小达人！':'');",
+      "})});",
+      "document.querySelectorAll('.hm-finish').forEach(function(b){b.addEventListener('click',function(){",
+      "  var m=b.closest('.slide').querySelector('.hm-finish-msg');if(m)m.textContent='🎉 读书好，多读书，读好书——下课！';",
+      "})});"
+    ].join("\n");
+
+    /* ---------- 《江南》标准导出用的样式与脚本（全模板共用） ---------- */
+    var JN_CSS=[
+      ".art-wrap{position:absolute;right:3cqw;bottom:2.6cqw;width:18.5cqw;margin:0;z-index:2}",
+      ".art-wrap .slide-art{position:static;width:100%;display:block}",
+      ".art-cap{margin:0 0 .7cqw;text-align:center}",
+      ".art-cap span{display:inline-block;background:rgba(255,255,255,.88);border:1.5px solid #f2cf9a;color:#7a4a12;border-radius:999px;padding:.35cqw 1.2cqw;font-size:1.75cqw;font-weight:700;line-height:1.35}",
+      ".cover-cap{margin-top:1cqw;font-size:2cqw;color:#66788a}",
+      ".cover-cap b{color:#e8862e}",
+      ".flip-count,.blank-count,.game-count{font-size:2.1cqw;color:#66788a;margin-top:1.2cqw;font-weight:600}",
+      ".task-go{align-self:flex-start;margin-top:1.2cqw;border:none;background:#e8862e;color:#fff;border-radius:999px;padding:.9cqw 2.2cqw;font-size:2.1cqw;font-weight:700;cursor:pointer;box-shadow:0 .5cqw 0 #b85f14}",
+      ".task-go[disabled]{opacity:.45;box-shadow:none}",
+      ".task-more{opacity:.12;filter:grayscale(.7)}",
+      ".task-more.on{opacity:1;filter:none}",
+      ".game-grid{display:flex;flex-wrap:wrap;gap:1.3cqw;margin-top:1.2cqw}",
+      ".game-chip{border:.35cqw solid #f2cf9a;background:#fff;border-radius:1.6cqw;padding:1.4cqw 1.8cqw;font-size:2.7cqw;font-weight:700;cursor:pointer;min-width:13cqw;text-align:center;color:inherit}",
+      ".game-chip small{display:block;font-size:1.8cqw;font-weight:500;color:#66788a;margin-top:.3cqw}",
+      ".game-chip.got{border-color:#1f7a8c;background:#eaf7ff;transform:rotate(-1.5deg)}",
+      ".game-detail{margin-top:1.4cqw;border-left:1cqw solid #e8862e;background:#fffdf7;border-radius:0 1.4cqw 1.4cqw 0;padding:1.3cqw 1.7cqw;min-height:8.5cqw}",
+      ".game-detail h4{margin:0 0 .5cqw;font-size:2.6cqw;color:#1f7a8c}",
+      ".game-detail p{margin:0;font-size:2.15cqw;line-height:1.6}",
+      ".game-reset{margin-top:1.2cqw;border:1.5px dashed #e8862e;background:transparent;color:#b85f14;border-radius:999px;padding:.7cqw 1.9cqw;font-size:2cqw;font-weight:700;cursor:pointer}",
+      ".slide.st-game{background-color:#eaf7ff}",
+      ".slide.st-talk{background-color:#fdf0f5}"
+    ].join("\n");
+    var JN_JS=[
+      "document.querySelectorAll('.reveal-card').forEach(function(c){c.addEventListener('click',function(){",
+      "  var w=c.closest('.slide');var n=w.querySelector('.flip-n');if(n)n.textContent=w.querySelectorAll('.reveal-card.flipped').length;",
+      "})});",
+      "document.querySelectorAll('.task-go').forEach(function(b){b.addEventListener('click',function(){",
+      "  var w=b.closest('.slide');var m=w.querySelector('.task-more');if(m)m.classList.add('on');b.textContent='已出现 ✓';b.disabled=true;",
+      "})});",
+      "document.querySelectorAll('.blank').forEach(function(b){b.addEventListener('click',function(){",
+      "  var w=b.closest('.slide');var n=w.querySelector('.blank-n');if(n)n.textContent=w.querySelectorAll('.blank.shown').length;",
+      "})});",
+      "document.querySelectorAll('.slide').forEach(function(slide){",
+      "  var chips=slide.querySelectorAll('.game-chip');if(!chips.length)return;var got={};",
+      "  function draw(){var n=slide.querySelector('.game-n');if(n)n.textContent=Object.keys(got).length;}",
+      "  chips.forEach(function(ch){ch.addEventListener('click',function(){",
+      "    got[ch.dataset.gi]=true;ch.classList.add('got');",
+      "    slide.querySelector('.game-dt').textContent=ch.childNodes[0].textContent;",
+      "    slide.querySelector('.game-db').textContent=ch.dataset.b||'';draw();",
+      "  })});",
+      "  var rs=slide.querySelector('.game-reset');",
+      "  if(rs)rs.addEventListener('click',function(){got={};chips.forEach(function(ch){ch.classList.remove('got')});draw();});",
+      "});"
+    ].join("\n");
+
+    /* ---------- 下载独立 HTML ---------- */
+    function standaloneHTML(imgMap){
+      var title="《"+deckData.topic.title+"》互动课件（卡通版）";
+      var secs=deckData.slides.map(function(s,i){
+        var el=$("#stage .slide")[i];
+        var clone=el.cloneNode(true);
+        clone.removeAttribute("data-editing");
+        clone.querySelectorAll("[contenteditable]").forEach(function(n){ n.removeAttribute("contenteditable"); });
+        clone.classList.toggle("on", i===0);
+        return clone.outerHTML;
+      }).join("\n");
+      /* 图片在组装完整文档后统一替换为内嵌数据（含手做版的背景、照片、封面、贴纸） */
+      var css=[
+        ":root{--gold:#b8892e;--accent:#0e5c4d;--gold-soft:#f3e8cf}",
+        "body{margin:0;font-family:'Noto Sans SC',system-ui,'PingFang SC','Microsoft YaHei',sans-serif;background:#20241f;color:#1d2a24}",
+        ".bar{position:fixed;left:0;right:0;bottom:0;display:flex;gap:10px;justify-content:center;align-items:center;padding:10px;background:rgba(20,26,22,.92);z-index:9}",
+        ".bar button{min-height:44px;padding:10px 22px;border-radius:10px;border:1px solid #5a6b60;background:#2c362f;color:#eef3ee;font-size:15px;font-weight:700;cursor:pointer}",
+        ".bar span{color:#cfd8d1;font-size:14px}",
+        ".stage{position:relative;max-width:1100px;margin:18px auto 76px;aspect-ratio:16/9;background:#fdfdfa;border-radius:12px;overflow:hidden;container-type:inline-size}",
+        ".slide{position:absolute;inset:0;padding:4.5cqw 5.5cqw;display:none;flex-direction:column}",
+        ".slide.on{display:flex}",
+        ".slide .kicker{font-size:1.9cqw;font-weight:700;letter-spacing:.22em;color:#b8892e;margin-bottom:1.2cqw}",
+        ".slide h3{font-size:4.6cqw;line-height:1.25;margin:0 0 2cqw}",
+        ".slide p,.slide li{font-size:2.6cqw;line-height:1.6}",
+        ".slide .lead{font-size:3cqw}",
+        ".slide .foot{margin-top:auto;font-size:1.9cqw;color:#5a6b60}",
+        ".slide.cover{justify-content:center}.slide.cover h3{font-size:7.2cqw}",
+        ".slide.cover .meta{display:flex;gap:1.6cqw;flex-wrap:wrap;margin-top:2.4cqw}",
+        ".slide.cover .meta span{border:1.5px solid #b8892e;color:#b8892e;border-radius:999px;padding:.7cqw 1.8cqw;font-size:2.2cqw;font-weight:700}",
+        ".cover-art{position:absolute;right:4cqw;bottom:3cqw;width:26cqw}",
+        ".cards,.sum-grid,.hw-list{display:grid;grid-template-columns:repeat(3,1fr);gap:1.8cqw;margin-top:1cqw}",
+        ".cards.two{grid-template-columns:repeat(2,1fr)}",
+        ".mini-card{border:1.5px solid #d3ddd6;border-radius:1.6cqw;background:#f6f8f6;padding:2cqw;font-size:2.4cqw;line-height:1.5;min-height:9cqw;text-align:left}",
+        ".mini-card b{display:block;font-size:2.8cqw;margin-bottom:.6cqw;color:#0e5c4d}",
+        ".reveal-card{cursor:pointer;width:100%;font:inherit;color:inherit}",
+        ".reveal-card .back{display:none}.reveal-card.flipped .front{display:none}.reveal-card.flipped .back{display:block}",
+        ".reveal-card .tap{font-size:1.9cqw;color:#b8892e;font-weight:700}",
+        ".opt-list{display:flex;flex-direction:column;gap:1.4cqw;margin-top:1cqw}",
+        ".opt{text-align:left;border:1.5px solid #d3ddd6;background:#f6f8f6;border-radius:1.4cqw;padding:1.6cqw 2cqw;font-size:2.6cqw;width:100%;cursor:pointer;font:inherit}",
+        ".opt.right{border-color:#1c7a3f;background:rgba(28,122,63,.12);font-weight:700}",
+        ".opt.wrong{border-color:#b3372c;background:rgba(179,55,44,.10)}",
+        ".feedback{margin-top:1.6cqw;font-size:2.4cqw;font-weight:700;min-height:3.4cqw}",
+        ".feedback.ok{color:#1c7a3f}.feedback.no{color:#b3372c}",
+        ".hint-btn{align-self:flex-start;border:1.5px dashed #b8892e;background:transparent;color:#b8892e;border-radius:999px;padding:.8cqw 2cqw;font-size:2.1cqw;font-weight:700;cursor:pointer}",
+        ".hint-text{font-size:2.3cqw;color:#5a6b60}",
+        ".vote-row{display:grid;grid-template-columns:1fr 1fr;gap:1.8cqw;margin-top:1cqw}",
+        ".vote-btn{border:1.5px solid #d3ddd6;background:#f6f8f6;border-radius:1.6cqw;padding:2.2cqw;font-size:2.8cqw;font-weight:700;cursor:pointer;font:inherit;color:inherit}",
+        ".vote-bar{height:2.2cqw;border-radius:999px;background:#d3ddd6;overflow:hidden;margin-top:1cqw}",
+        ".vote-fill{height:100%;background:#0e5c4d;width:50%}",
+        ".vote-count{font-size:2.2cqw;color:#5a6b60}",
+        ".sort-list{display:flex;flex-wrap:wrap;gap:1.4cqw;margin-top:1.2cqw}",
+        ".sort-item{border:1.5px solid #d3ddd6;background:#f6f8f6;border-radius:999px;padding:1.2cqw 2.2cqw;font-size:2.4cqw;font-weight:600;cursor:pointer;font:inherit;color:inherit}",
+        ".sort-item.done{border-color:#1c7a3f;background:rgba(28,122,63,.13);opacity:.75}",
+        ".sort-item.shake{border-color:#b3372c}",
+        ".sort-progress{font-size:2.2cqw;color:#5a6b60}",
+        ".blank-line{font-size:3.2cqw;line-height:2}",
+        ".blank{display:inline-block;min-width:9cqw;text-align:center;border:none;border-bottom:.45cqw solid #b8892e;background:transparent;color:#b8892e;font:inherit;font-weight:900;cursor:pointer}",
+        ".blank:not(.shown){color:transparent}",
+        "@media(max-width:640px){.stage{aspect-ratio:auto;min-height:70vh}.slide{position:absolute}}"
+      ].join("\n");
+      css=css.split("#b8892e").join("#e8862e").split("#0e5c4d").join("#1f7a8c")
+             .split("#f6f8f6").join("#fff6e0").split("#d3ddd6").join("#f2cf9a")
+             .split("#5a6b60").join("#66788a").split("#fdfdfa").join("#fffdf4");
+      css+="\n"+[
+        ".slide{background-image:radial-gradient(rgba(232,134,46,.13) 1.1cqw,transparent 1.25cqw),radial-gradient(rgba(94,178,230,.13) 1.1cqw,transparent 1.25cqw);background-size:11cqw 11cqw,13cqw 13cqw;background-position:0 0,5cqw 6cqw}",
+        ".slide.st-cover{background-color:#dff2ff}.slide.st-lead{background-color:#eaf7ff}.slide.st-cards{background-color:#fff3e0}",
+        ".slide.st-task{background-color:#f2fbec}.slide.st-sort{background-color:#fdf0f5}.slide.st-quiz{background-color:#fff8e1}",
+        ".slide.st-vote{background-color:#eef3ff}.slide.st-blanks{background-color:#f3efff}.slide.st-summary{background-color:#e9fbe7}.slide.st-homework{background-color:#fff3e0}",
+        ".slide .foot{padding-right:22cqw}",
+        ".slide-art{position:absolute;right:3cqw;bottom:2.6cqw;width:18.5cqw;aspect-ratio:1;object-fit:cover;border-radius:2.4cqw;border:.55cqw solid #fff;box-shadow:0 1cqw 3cqw rgba(90,60,10,.25);transform:rotate(2.5deg)}",
+        ".cover-banner{width:100%;height:19cqw;object-fit:cover;margin-top:2.2cqw;border-radius:2.2cqw;border:.55cqw solid #fff;box-shadow:0 1cqw 3cqw rgba(90,60,10,.22)}"
+      ].join("\n");
+      if(deckData.handmade) css+="\n"+HM_CSS;
+      css+="\n"+JN_CSS;
+      var js=[
+        "var slides=document.querySelectorAll('.slide'),i=0,V={a:0,b:0},SD=0;",
+        "function show(){slides.forEach(function(s,k){s.classList.toggle('on',k===i)});document.getElementById('pi').textContent=(i+1)+' / '+slides.length;}",
+        "function mv(d){i=Math.max(0,Math.min(slides.length-1,i+d));show();}",
+        "document.addEventListener('keydown',function(e){if(e.key==='ArrowRight')mv(1);if(e.key==='ArrowLeft')mv(-1);});",
+        "document.querySelectorAll('.reveal-card').forEach(function(c){c.addEventListener('click',function(){c.classList.toggle('flipped')})});",
+        "document.querySelectorAll('.opt').forEach(function(o){o.addEventListener('click',function(){var w=o.closest('.slide'),f=w.querySelector('.feedback');w.querySelectorAll('.opt').forEach(function(x){x.classList.remove('right','wrong')});if(o.dataset.ans==='1'){o.classList.add('right');f.textContent='答对了！';f.className='feedback ok';}else{o.classList.add('wrong');f.textContent='再想想，可以点提示。';f.className='feedback no';}})});",
+        "document.querySelectorAll('.hint-btn').forEach(function(b){b.addEventListener('click',function(){var t=b.parentElement.querySelector('.hint-text');if(t)t.hidden=!t.hidden;})});",
+        "document.querySelectorAll('.vote-btn').forEach(function(b){b.addEventListener('click',function(){V[b.dataset.vote]++;var w=b.closest('.slide'),t=V.a+V.b;w.querySelector('.vote-fill').style.width=(t?V.a/t*100:50)+'%';w.querySelector('.va').textContent=V.a;w.querySelector('.vb').textContent=V.b;w.querySelector('.vote-count').firstChild.textContent='已投票 '+t+' 人 · 左 ';})});",
+        "document.querySelectorAll('.sort-item').forEach(function(b){b.addEventListener('click',function(){if(b.classList.contains('done'))return;if(+b.dataset.order===SD){b.classList.add('done');SD++;var c=b.closest('.slide').querySelector('.sort-count');if(c)c.textContent=SD;}else{b.classList.add('shake');setTimeout(function(){b.classList.remove('shake')},450);}})});",
+        "document.querySelectorAll('.blank').forEach(function(b){b.addEventListener('click',function(){b.classList.toggle('shown')})});",
+        "show();"
+      ].join("\n");
+      if(deckData.handmade) js+="\n"+HM_JS;
+      js+="\n"+JN_JS;
+      var out="<!doctype html>\n<html lang=\"zh-CN\">\n<head>\n<meta charset=\"utf-8\">\n<meta name=\"viewport\" content=\"width=device-width,initial-scale=1\">\n<title>"
+        + esc(title) + "</title>\n<style>\n" + css + "\n</style>\n</head>\n<body>\n<div class=\"stage\">\n" + secs
+        + "\n</div>\n<div class=\"bar\"><button onclick=\"mv(-1)\">← 上一屏</button><span id=\"pi\"></span><button onclick=\"mv(1)\">下一屏 →</button></div>\n<script>\n" + js + "\n</scr" + "ipt>\n</body>\n</html>";
+      if(imgMap){
+        out=out.replace(/assets\/[a-z0-9\-]+\.(?:webp|jpg)/g, function(m){ return imgMap[m]||m; });
+      }
+      return out;
+    }
+    /* ---------- 配图打包（网页版与 PPT 版共用） ---------- */
+    function loadArtMap(){
+      var paths=["art-cover","art-reading","art-owl","art-math","art-hands","art-panda",
+        "bg-cover","bg-library","bg-classroom","bg-pattern",
+        "sticker-fox","sticker-books","sticker-owl","sticker-panda"].map(function(n){ return "assets/"+n+".webp"; })
+        .concat(["assets/bingxin-real.jpg","assets/book-sanguo.jpg","assets/book-shuihu.jpg","assets/book-honglou.jpg","assets/book-xiyou.jpg","assets/jn-cailian.jpg","assets/jn-hetang.jpg","assets/jn-yuxi.jpg"]);
+      var imgMap={};
+      var jobs=paths.map(function(path){
+        return fetch(path).then(function(r){ return r.blob(); }).then(function(b){
+          return new Promise(function(res){
+            var fr=new FileReader();
+            fr.onload=function(){ imgMap[path]=fr.result; res(); };
+            fr.onerror=function(){ res(); };
+            fr.readAsDataURL(b);
+          });
+        }).catch(function(){});
+      });
+      return Promise.all(jobs).then(function(){ return imgMap; });
+    }
+    $("#downloadBtn").addEventListener("click", function(){
+      if(!deckData){ toast("先生成一份课件，再下载"); return; }
+      toast("正在把卡通配图打包进课件，稍等一下…");
+      loadArtMap().then(function(imgMap){
+        var blob=new Blob([standaloneHTML(imgMap)], {type:"text/html;charset=utf-8"});
+        var a=document.createElement("a");
+        a.href=URL.createObjectURL(blob);
+        a.download=deckData.topic.title+"-卡通互动课件.html";
+        document.body.appendChild(a); a.click(); a.remove();
+        setTimeout(function(){ URL.revokeObjectURL(a.href); },4000);
+        toast("已下载卡通版：双击这个 HTML 文件就能在教室电脑上放映，每页都带配图");
+      });
+    });
+    $("#openWebBtn").addEventListener("click", function(){
+      if(!deckData){ toast("先生成一份课件，再打开网页版"); return; }
+      toast("正在打开网页版…");
+      loadArtMap().then(function(imgMap){
+        var blob=new Blob([standaloneHTML(imgMap)], {type:"text/html;charset=utf-8"});
+        var url=URL.createObjectURL(blob);
+        var a=document.createElement("a");
+        a.href=url; a.target="_blank"; a.rel="noopener";
+        document.body.appendChild(a); a.click(); a.remove();
+        setTimeout(function(){ URL.revokeObjectURL(url); },60000);
+        toast("网页版已在新窗口打开，翻页、点卡、投票都能直接用");
+      });
+    });
+
+    /* ---------- 手做定版《忆读书》PPT：15 页同内容，老师可改字换图 ---------- */
+    function buildHandmadePptx(imgMap){
+      var pptx=new window.PptxGenJS();
+      pptx.defineLayout({name:"WIDE", width:13.33, height:7.5});
+      pptx.layout="WIDE";
+      pptx.title="《忆读书》手做定版卡通互动课件";
+      var FONT="Microsoft YaHei";
+      var RR=(pptx.ShapeType && pptx.ShapeType.roundRect) || "roundRect";
+      var INK="26303A", SOFT="5C5344", RED="B03A2E", TEAL="1F5F56", GOLD="C79A3B",
+          CARDF="FFFDF7", CARDL="DDD0B8", WHITE="FFFFFF";
+      var BGS=["DFF2FF","EAF7FF","FFF6E8","FFF3E0","EAF7FF","FFF6E8","EAF7FF","FFF3E0","FFF6E8","FFF6E8","FFF3E0","FFF6E8","EAF7FF","FFF3E0","FFF6E8"];
+      var STICKERS=["sticker-fox","sticker-panda","sticker-books","sticker-fox","sticker-books","sticker-owl","sticker-owl","sticker-fox","sticker-books","sticker-panda","sticker-fox","sticker-books","sticker-owl","sticker-panda","sticker-panda"];
+      var n=0;
+      function base(kicker,heading,note){
+        var sl=pptx.addSlide(); n++;
+        sl.background={color:BGS[(n-1)%BGS.length]};
+        sl.addText(kicker, {x:0.6,y:0.3,w:9.5,h:0.4,fontFace:FONT,fontSize:13,bold:true,color:RED,charSpacing:3});
+        sl.addText(heading, {x:0.6,y:0.72,w:11.2,h:0.95,fontFace:FONT,fontSize:27,bold:true,color:INK});
+        var st=imgMap["assets/"+STICKERS[(n-1)%STICKERS.length]+".webp"];
+        if(st) sl.addImage({data:st, x:12.05, y:0.28, w:0.95, h:0.95, rounding:true});
+        if(note) sl.addNotes(note);
+        return sl;
+      }
+      function body(sl,text,y,size,w){
+        sl.addText(text, {x:0.6,y:y||1.85,w:w||11.9,h:4.6,fontFace:FONT,fontSize:size||17,color:INK,lineSpacingMultiple:1.4,valign:"top"});
+      }
+      function card(sl,x,y,w,h,head,text,fill){
+        var runs=[];
+        if(head) runs.push({text:head+"\n", options:{fontSize:16,bold:true,color:TEAL}});
+        runs.push({text:text, options:{fontSize:13.5}});
+        sl.addText(runs, {x:x,y:y,w:w,h:h,shape:RR,rectRadius:0.12,fill:{color:fill||CARDF},line:{color:CARDL,width:1.25},fontFace:FONT,color:INK,valign:"top",margin:0.15});
+      }
+      /* 1 封面 */
+      var s1=base("第八单元 · 读书","忆读书 · 冰心","手做定版第 1 页：封面。");
+      s1.addText("“读书是我生命中最大的快乐。”　统编版五年级上册 · 第 24 课 · 课时 45 分钟 · 课型 叙事散文",
+        {x:0.6,y:1.8,w:11.9,h:0.6,fontFace:FONT,fontSize:17,color:TEAL});
+      if(imgMap["assets/bg-cover.webp"]) s1.addImage({data:imgMap["assets/bg-cover.webp"], x:0.67, y:2.6, w:12, h:4.3, sizing:{type:"cover", w:12, h:4.3}});
+      /* 2 投票 */
+      var s2=base("情境导入 · 0–4 分钟","先来投个票：你最爱读哪一类书？","教师引导：冰心七岁就迷上了《三国演义》。今天跟着她回忆一段读书的童年。");
+      ["📖 故事小说","🚀 科普百科","🎨 漫画绘本","🏯 历史名著"].forEach(function(x,i){
+        card(s2, 0.6+(i%2)*6.1, 2.0+Math.floor(i/2)*1.7, 5.8, 1.35, "", x+"　（　）票");
+      });
+      body(s2,"举手太慢啦——请每位同学点选一项，全班的选择马上汇成图表。看看我们班的“阅读口味”和冰心奶奶小时候像不像。",5.6,15);
+      /* 3 作者 */
+      var s3=base("作者名片 · 4–8 分钟","认识冰心奶奶：看照片，听故事","互动：看完照片先猜一猜，这位奶奶年轻时最爱读什么书？视频链接在网页版里可直接点开（Bilibili 课文精讲、央视网冰心文学馆）。");
+      if(imgMap["assets/bingxin-real.jpg"]) s3.addImage({data:imgMap["assets/bingxin-real.jpg"], x:0.6, y:1.9, w:3.4, h:4.4, sizing:{type:"cover", w:3.4, h:4.4}});
+      s3.addText("冰心晚年伏案写作（真实照片）", {x:0.6,y:6.4,w:3.4,h:0.4,fontFace:FONT,fontSize:11.5,color:SOFT,align:"center"});
+      body(s3,"冰心（1900—1999），原名谢婉莹，福建长乐人，中国现代著名作家、诗人、翻译家、儿童文学作家。代表作有诗集《繁星》《春水》，散文集《寄小读者》，还有孩子们爱读的《小橘灯》。\n\n她活了 99 岁，读书读了一辈子。这篇《忆读书》写于她晚年，是她把一生的读书经验，专门讲给小朋友们听的。笔名“冰心”出自唐诗“一片冰心在玉壶”——心像玉壶里的冰一样纯洁清澈。",1.95,16.5,8.6);
+      /* 4 生字 */
+      var s4=base("字词闯关 · 一 · 8–13 分钟","生字地图：本课要会写的 13 个字，点哪个学哪个",
+        HM_CHARS.map(function(it){ return it.c+"（"+it.py+"）："+it.words+"｜"+it.sent+"｜"+it.tip; }).join("\n"));
+      HM_CHARS.forEach(function(it,i){
+        s4.addText(it.c+"\n"+it.py, {x:0.6+(i%7)*1.78, y:2.0+Math.floor(i/7)*1.9, w:1.6, h:1.6, shape:RR, rectRadius:0.16,
+          fill:{color:TEAL}, fontFace:FONT, fontSize:19, bold:true, color:WHITE, align:"center", valign:"middle"});
+      });
+      body(s4,"每个字的组词、课文原句和书写贴士都写在这一页的备注里；网页版里点任意一个字，详解立刻出现。全部点亮才算过关！",6.0,14.5);
+      /* 5 会认字 + 词语 */
+      var s5=base("字词闯关 · 二 · 13–17 分钟","会认字补充 + 词语加油站（15 个词语）",
+        HM_WORDS.map(function(it){ return it.w+"："+it.m; }).join("\n"));
+      body(s5,"会认字："+HM_REN.map(function(it){ return it.c+"（"+it.py+" · "+it.w+"）"; }).join("　")+"\n\n词语表："+HM_WORDS.map(function(it){ return it.w; }).join(" · ")+"\n\n15 个词语的意思逐条写在这一页的备注里；网页版里点词语，意思马上出现。",1.95,16);
+      /* 6 多音字 */
+      var s6=base("字词闯关 · 三 · 17–20 分钟","多音字四兄弟：传、着、卷、兴，点开看读音","易错提醒：《水浒传》的“传”读 zhuàn；“读万卷书”的“卷”读 juàn；“兴趣”的“兴”读 xìng，“兴亡”的“兴”读 xīng。");
+      HM_POLYS.forEach(function(it,i){
+        card(s6, 0.6+i*3.12, 2.0, 2.9, 3.6, it.c, it.rows.map(function(r){ return r[0]+"　"+r[1]; }).join("\n")+"\n"+it.note);
+      });
+      /* 7 抢答 */
+      var s7=base("字词闯关 · 四 · 20–23 分钟","多音字抢答赛（6 题）",
+        HM_QUIZ.map(function(it,i){ return "第 "+(i+1)+" 题："+it.q+" 答案："+it.opts[it.right]+"。"+it.why; }).join("\n"));
+      body(s7,HM_QUIZ.map(function(it,i){ return "第 "+(i+1)+" 题："+it.q+"　"+it.opts.join("　/　"); }).join("\n"),1.95,16.5);
+      /* 8 结构 */
+      var s8=base("整体感知 · 23–26 分钟","默读课文：全文可以分成哪三部分？","语文要素：本单元要学会根据需要梳理信息，把握内容要点。分清三部分，就是梳理的第一步。");
+      card(s8, 0.6, 2.0, 3.4, 3.4, "壹 · 第 1 自然段", "开篇点题：“读书是我生命中最大的快乐”，一句话引出下文的回忆。");
+      card(s8, 4.35, 2.0, 4.6, 3.4, "贰 · 第 2–10 自然段", "读书经历与体会：童年读书经历（2–8 段），后来的读书体会、怎样挑选和比较好书（9–10 段）。这是全文的主体。");
+      card(s8, 9.3, 2.0, 3.4, 3.4, "叁 · 第 11–12 自然段", "总结赠言：把多年读书感悟写出来送给儿童——“读书好，多读书，读好书。”");
+      /* 9 四大名著 */
+      var s9=base("梳理信息 · 一 · 26–30 分钟","冰心的书房：四本名著的真实封面","四本都是真实封面图，已打包进本文件。");
+      HM_BOOKS.forEach(function(b,i){
+        var x=0.6+i*3.12;
+        if(imgMap[b.img]) s9.addImage({data:imgMap[b.img], x:x, y:1.95, w:2.7, h:3.1, sizing:{type:"contain", w:2.7, h:3.1}});
+        s9.addText("《"+b.name+"》 "+b.auth, {x:x,y:5.15,w:2.9,h:0.45,fontFace:FONT,fontSize:13.5,bold:true,color:INK,align:"center"});
+        s9.addText(b.feel, {x:x,y:5.6,w:2.9,h:1.6,fontFace:FONT,fontSize:11,color:SOFT});
+      });
+      /* 10 时间轴 */
+      var s10=base("梳理信息 · 二 · 30–33 分钟","冰心的读书时间轴：点一点年龄节点","互动：每点开一个节点，请一位同学用一句话复述这段经历。");
+      body(s10,HM_TL.map(function(it){ return "● "+it.t+"——"+it.b; }).join("\n"),1.95,15.5);
+      /* 11 经历表 */
+      var s11=base("梳理信息 · 三 · 33–36 分钟","读书经历表：先自己填，再对答案","方法点拨：圈画关键词句、分条列出、借助表格——这就是梳理信息的三件法宝，正好对应课后第 1 题。");
+      body(s11,["七岁 ｜ 《三国演义》 ｜ 一知半解，却津津有味，被故事深深吸引",
+        "十二三岁 ｜ 《红楼梦》 ｜ 对书中人物产生兴趣，开始自己品味",
+        "中年以后 ｜ 再读《红楼梦》 ｜ 有了全新认识，读出了小时候读不出的味道",
+        "1980 年后 ｜ 《封神榜》《荡寇志》与《西游记》《水浒传》比较着读 ｜ 学会挑选、比较，认清什么样的书是好书"].join("\n"),1.95,16.5);
+      /* 12 好书标准 */
+      var s12=base("品读感悟 · 36–38 分钟","冰心眼里，什么样的书是“好书”？","教师提示：选书标准没有标准答案，重在言之有据。");
+      card(s12, 0.6, 2.0, 5.9, 3.2, "✅ 让人心动神移的书", "人物栩栩如生、个性鲜明，故事情节精彩，情感真实质朴——读起来放不下，读完还想读。如《三国演义》里的关羽、诸葛亮，《水浒传》里的林冲。");
+      card(s12, 6.85, 2.0, 5.9, 3.2, "❌ 让人索然无味的书", "情节烦琐，人物矫揉造作，词语只是堆砌——读着读着就心生厌倦。如她比较后放下的《封神榜》《荡寇志》。");
+      /* 13 辩论 */
+      var s13=base("思辨讨论 · 38–41 分钟","小小辩论会：“一知半解地读”，好不好？","结合阅读链接：叶圣陶、张天翼等作家小时候也是先读进去再慢慢懂的。");
+      card(s13, 0.6, 2.0, 5.9, 3.4, "正方：好！", "先被故事吸引，才会爱上读书；不懂的地方，长大重读自然会懂；冰心自己就是这样读《三国演义》的。　支持正方（　）票", TEAL==="1F5F56"?"E3EFE9":CARDF);
+      card(s13, 6.85, 2.0, 5.9, 3.4, "反方：不好！", "囫囵吞枣，容易误解书的意思；养成不求甚解的坏习惯；读书贵在思考，不能只看热闹。　支持反方（　）票", "FDF1EC");
+      /* 14 九字赠言 */
+      var s14=base("总结全文 · 41–43 分钟","九个字，三层意思","互动：全班齐读三遍，一遍比一遍慢——把这句话读进心里。");
+      [["读书好","开卷有益。读书是生命中最大的快乐，能给人带来无穷的收获。"],
+       ["多读书","博览群书。读得越多，眼界越宽，比较的眼光也越准。"],
+       ["读好书","择善而读。要读对身心发展有益的书，学会挑选和比较。"]].forEach(function(x,i){
+        card(s14, 0.6+i*4.15, 2.0, 3.85, 2.8, x[0], x[1]);
+      });
+      body(s14,"这九个字，是冰心对自己一生读书的总结，也是对我们下一代的殷切期望。",5.2,16);
+      /* 15 护照 + 作业 */
+      var s15=base("拓展收尾 · 43–45 分钟","盖满你的“读书护照”","");
+      card(s15, 0.6, 2.0, 6.6, 3.6, "📘 我的读书护照", "这学期每完成一项阅读任务，就点亮一枚印章：\n○ 读完一本名著　○ 重读一本旧书　○ 比较两本书\n○ 分享读书方法　○ 做满一张经历表");
+      card(s15, 7.55, 2.0, 5.2, 3.6, "📝 课后作业", "1. 回顾、梳理自己搜集到的名人读书方法，填进表格（课后第 3 题）。\n2. 挑一种最适合自己的方法，坚持用它读完下一本书。\n3. 为下节课的“读书方法分享会”准备一个 1 分钟发言。");
+      return pptx;
+    }
+
+    /* ---------- 生成可编辑互动 PPT（.pptx） ---------- */
+    var PPT_BG={cover:"DFF2FF",lead:"EAF7FF",cards:"FFF3E0",task:"F2FBEC",sort:"FDF0F5",
+      quiz:"FFF8E1",vote:"EEF3FF",blanks:"F3EFFF",summary:"E9FBE7",homework:"FFF3E0",game:"EAF7FF"};
+    function buildPptx(imgMap){
+      if(deckData && deckData.handmade) return buildHandmadePptx(imgMap);
+      var pptx=new window.PptxGenJS();
+      pptx.defineLayout({name:"WIDE", width:13.33, height:7.5});
+      pptx.layout="WIDE";
+      pptx.title="《"+deckData.topic.title+"》卡通互动课件";
+      var FONT="Microsoft YaHei";
+      var RR=(pptx.ShapeType && pptx.ShapeType.roundRect) || (pptx.shapes && pptx.shapes.ROUNDED_RECTANGLE) || "roundRect";
+      var INK="26303A", SOFT="66788A", ACCENT="1F7A8C", GOLD="E8862E",
+          CARDF="FFF6E0", CARDL="F2CF9A", WHITE="FFFFFF";
+      var slideNo=0;
+      function base(s, kicker){
+        var sl=pptx.addSlide();
+        slideNo++;
+        sl.background={color:PPT_BG[s.type]||"FFFDF4"};
+        if(kicker) sl.addText(kicker, {x:0.6,y:0.32,w:11,h:0.4,fontFace:FONT,fontSize:13,bold:true,color:GOLD,charSpacing:4});
+        sl.addNotes(((s.foot||"")+" 本页画面："+sceneCaption(s)).trim());
+        return sl;
+      }
+      function art(sl, s, big){
+        var src=imgMap[artFor(s)];
+        if(!src) return;
+        if(big){ sl.addImage({data:src, x:0.67, y:4.05, w:12, h:2.95, sizing:{type:"cover", w:12, h:2.95}}); }
+        else { sl.addImage({data:src, x:10.35, y:4.55, w:2.45, h:2.45, sizing:{type:"cover", w:2.45, h:2.45}}); }
+      }
+      function title(sl, text, size){
+        sl.addText(text, {x:0.6,y:0.78,w:11.6,h:1.15,fontFace:FONT,fontSize:size||30,bold:true,color:INK});
+      }
+      function card(sl, x, y, w, h, head, body, linkSlide){
+        var opts={x:x,y:y,w:w,h:h,shape:RR,rectRadius:0.14,
+          fill:{color:CARDF}, line:{color:CARDL,width:1.5}, fontFace:FONT, color:INK,
+          align:"left", valign:"top", margin:0.18};
+        var runs=[];
+        function run(text, o){
+          if(linkSlide) o.hyperlink={slide:linkSlide};
+          runs.push({text:text, options:o});
+        }
+        if(head) run(head+"\n", {fontSize:17,bold:true,color:ACCENT});
+        run(body, {fontSize:14.5});
+        if(linkSlide) run("\n点一点看详解 →", {fontSize:12.5,bold:true,color:GOLD});
+        sl.addText(runs, opts);
+      }
+      deckData.slides.forEach(function(s){
+        if(s.type==="cover"){
+          var sl=base(s, state.stage+" · "+state.subject+" · "+TPL_NAMES[state.tpl]+" · 卡通版");
+          title(sl, s.title, 40);
+          sl.addText("一节课，一个问题链，一步一步往前走。", {x:0.6,y:2.0,w:11,h:0.6,fontFace:FONT,fontSize:19,color:SOFT});
+          s.meta.forEach(function(m,i){
+            sl.addText(m, {x:0.6+i*2.85, y:2.85, w:2.6, h:0.55, shape:RR, rectRadius:0.27,
+              fill:{color:WHITE}, line:{color:GOLD,width:1.5}, fontFace:FONT, fontSize:13.5, bold:true, color:GOLD, align:"center", valign:"middle"});
+          });
+          art(sl, s, true);
+        } else if(s.type==="lead" || s.type==="task"){
+          var sl2=base(s, s.kicker);
+          title(sl2, s.title);
+          sl2.addText(s.body||"", {x:0.6,y:2.0,w:9.3,h:2.2,fontFace:FONT,fontSize:20,color:INK,lineSpacingMultiple:1.35});
+          if(s.lead) sl2.addText(s.lead, {x:0.6,y:4.35,w:9.3,h:0.7,fontFace:FONT,fontSize:16.5,color:ACCENT,bold:true});
+          if(s.foot) sl2.addText(s.foot, {x:0.6,y:6.75,w:9.3,h:0.4,fontFace:FONT,fontSize:12,color:SOFT});
+          art(sl2, s);
+        } else if(s.type==="cards"){
+          var sl3=base(s, s.kicker);
+          title(sl3, s.title);
+          var parentNo=slideNo;
+          s.cards.forEach(function(c,i){
+            card(sl3, 0.6+i*4.15, 2.1, 3.85, 3.1, c.h, c.front, parentNo+1+i);
+          });
+          sl3.addText("放映模式下点任意一张卡，跳到它的详解页；详解页左下角点「返回」回到这一页。", {x:0.6,y:5.6,w:11.5,h:0.5,fontFace:FONT,fontSize:13,color:SOFT});
+          art(sl3, s);
+          s.cards.forEach(function(c,i){
+            var d={type:"cards"};
+            var ds=base(d, "详解 · "+c.h);
+            title(ds, c.h);
+            ds.addText(c.back||c.front, {x:0.6,y:2.0,w:9.3,h:2.6,fontFace:FONT,fontSize:21,color:INK,lineSpacingMultiple:1.4});
+            ds.addText("← 返回", {x:0.6,y:6.35,w:1.9,h:0.65,shape:RR,rectRadius:0.3,
+              fill:{color:ACCENT}, fontFace:FONT, fontSize:15, bold:true, color:WHITE, align:"center", valign:"middle",
+              hyperlink:{slide:parentNo}});
+            art(ds, s);
+          });
+        } else if(s.type==="sort"){
+          var sl4=base(s, s.kicker);
+          title(sl4, s.title);
+          s.items.forEach(function(it,i){
+            sl4.addText((i+1)+"．"+it, {x:0.6+(i%3)*4.15, y:2.1+Math.floor(i/3)*1.25, w:3.85, h:0.95,
+              shape:RR, rectRadius:0.45, fill:{color:CARDF}, line:{color:CARDL,width:1.5},
+              fontFace:FONT, fontSize:15.5, bold:true, color:INK, align:"center", valign:"middle"});
+          });
+          art(sl4, s);
+        } else if(s.type==="game"){
+          var slg=base(s, s.kicker);
+          title(slg, s.title, 27);
+          s.game.items.forEach(function(it,i){
+            slg.addText(it.f, {x:0.6+(i%3)*3.3, y:2.05+Math.floor(i/3)*1.35, w:3.0, h:1.1,
+              shape:RR, rectRadius:0.16, fill:{color:CARDF}, line:{color:CARDL,width:1.5},
+              fontFace:FONT, fontSize:17, bold:true, color:INK, align:"center", valign:"middle"});
+          });
+          slg.addNotes("收集游戏（仿《江南》钓鱼）：点开每张卡的答案——\n"+s.game.items.map(function(it){ return it.f+"："+it.b; }).join("\n"));
+          slg.addText("读对一个，得一个——答案逐条写在这一页的备注里。", {x:0.6,y:6.35,w:9.3,h:0.45,fontFace:FONT,fontSize:12.5,color:SOFT});
+          art(slg, s);
+        } else if(s.type==="quiz"){
+          var sl5=base(s, s.kicker);
+          title(sl5, s.quiz.q, 25);
+          s.quiz.opts.forEach(function(o,i){
+            sl5.addText("ABC"[i]+"．"+o, {x:0.6,y:2.15+i*1.25,w:9.3,h:1.0,shape:RR,rectRadius:0.16,
+              fill:{color:CARDF}, line:{color:CARDL,width:1.5}, fontFace:FONT, fontSize:16.5, color:INK, valign:"middle", margin:0.16});
+          });
+          sl5.addNotes("正确答案："+("ABC"[s.quiz.ans])+"。提示："+s.quiz.hint);
+          sl5.addText("先想一想，再公布答案——正确答案和提示写在这一页的备注里。", {x:0.6,y:6.05,w:9.3,h:0.45,fontFace:FONT,fontSize:12.5,color:SOFT});
+          art(sl5, s);
+        } else if(s.type==="vote"){
+          var sl6=base(s, s.kicker);
+          title(sl6, s.title, 27);
+          card(sl6, 0.6, 2.2, 5.9, 2.2, "A", s.vote.a);
+          card(sl6, 6.85, 2.2, 5.9, 2.2, "B", s.vote.b);
+          sl6.addText("举手表决，重要的是说出理由。", {x:0.6,y:4.85,w:11,h:0.5,fontFace:FONT,fontSize:14.5,color:SOFT});
+          art(sl6, s);
+        } else if(s.type==="blanks"){
+          var sl7=base(s, s.kicker);
+          title(sl7, s.title);
+          sl7.addText(s.keys.map(function(){ return "＿＿＿＿＿＿"; }).join("　·　"),
+            {x:0.6,y:2.3,w:11.8,h:0.9,fontFace:FONT,fontSize:24,bold:true,color:GOLD});
+          sl7.addText("先默念，再揭晓："+s.keys.join(" · "),
+            {x:0.6,y:3.6,w:9.3,h:0.7,fontFace:FONT,fontSize:17,color:INK});
+          art(sl7, s);
+        } else if(s.type==="summary" || s.type==="homework"){
+          var sl8=base(s, s.kicker);
+          title(sl8, s.title);
+          s.cards.forEach(function(c,i){
+            card(sl8, 0.6+i*4.15, 2.1, 3.85, 2.9, c.h, c.text||"");
+          });
+          if(s.foot) sl8.addText(s.foot, {x:0.6,y:5.5,w:11.5,h:0.5,fontFace:FONT,fontSize:13,color:SOFT});
+          art(sl8, s);
+        }
+      });
+      return pptx;
+    }
+    $("#pptxBtn").addEventListener("click", function(){
+      if(!deckData){ toast("先生成一份课件，再下载 PPT 版"); return; }
+      if(!window.PptxGenJS){ toast("PPT 生成组件没加载出来，请检查网络后刷新页面再试"); return; }
+      toast("正在生成 PPT 版（卡通版 · 点卡跳转），稍等一下…");
+      loadArtMap().then(function(imgMap){
+        var pptx=buildPptx(imgMap);
+        return pptx.writeFile({fileName:deckData.topic.title+"-卡通互动课件.pptx"});
+      }).then(function(){
+        toast("PPT 版已下载：在 PowerPoint / WPS 里能改字换图，放映时点卡跳详解、点返回回原页");
+      }).catch(function(){
+        toast("PPT 生成失败，请重试；网页版不受影响");
+      });
+    });
+    $("#copyBtn").addEventListener("click", function(){
+      if(!deckData){ toast("先生成一份课件，再复制大纲"); return; }
+      var lines=["《"+deckData.topic.title+"》课件大纲（"+deckData.topic.grade+" · "+TPL_NAMES[state.tpl]+" · "+state.minutes+" 分钟）"];
+      deckData.slides.forEach(function(s,i){ lines.push((i+1)+". "+(s.title||s.kicker)+" —— "+s.kicker); });
+      var text=lines.join("\n");
+      function done(){ toast("大纲已复制，去粘贴到教案或备课群里吧"); }
+      if(navigator.clipboard && navigator.clipboard.writeText){
+        navigator.clipboard.writeText(text).then(done, function(){ fallback(); });
+      } else fallback();
+      function fallback(){
+        var ta=document.createElement("textarea"); ta.value=text; document.body.appendChild(ta);
+        ta.select(); try{ document.execCommand("copy"); done(); }catch(e){ toast("复制失败，请手动选中大纲"); }
+        ta.remove();
+      }
+    });
+
+    /* ---------- 样本库 ---------- */
+    function renderLibrary(filter){
+      var grid=$("#libGrid"); grid.innerHTML="";
+      LESSONS.filter(function(l){ return filter==="全部" || (l.stage+l.subject)===filter; }).forEach(function(l){
+        var b=document.createElement("button");
+        b.type="button"; b.className="lib-card";
+        b.innerHTML='<span class="tag">'+esc(l.handmade ? (l.stage+" · "+l.subject+" · 手做定版 "+l.screens+" 页 · 13 生字 · 4 多音字") : (l.id==="jiangnan" ? (l.stage+" · "+l.subject+" · 配图互动标杆 · 原样本 "+l.screens+" 屏") : (l.stage+" · "+l.subject+" · 原样本 "+l.screens+" 屏 · 按《江南》标准对齐")))+'</span>'
+          +'<b>《'+esc(l.title)+'》'+(l.author?" · "+esc(l.author):"")+'</b>'
+          +'<span>'+esc(l.grade)+"｜"+esc(l.tasks.slice(0,3).join(" → "))+"……</span>"
+          +'<span class="go">装进生成器 →</span>';
+        b.addEventListener("click", function(){
+          state.stage=l.stage; state.subject=l.subject; state.lesson=l; state.custom="";
+          $("#customTitle").value="";
+          $$("#stageChips .chip").forEach(function(c){ c.setAttribute("aria-pressed", c.dataset.stage===l.stage?"true":"false"); });
+          renderSubjects(); renderLessonOptions();
+          $("#lessonSel").value=l.id; syncFromLesson();
+          var d=buildDeck(); if(d){ deckData=d; renderDeck(); }
+          window.scrollTo({top:0, behavior:"smooth"});
+          toast(l.handmade ? "已打开手做定版《"+l.title+"》，共 15 页" : "已按样本《"+l.title+"》生成 "+(d?d.slides.length:0)+" 屏课件");
+        });
+        grid.appendChild(b);
+      });
+    }
+    $("#libFilters").addEventListener("click", function(e){
+      var b=e.target.closest("[data-lib]"); if(!b) return;
+      $$("#libFilters .chip").forEach(function(c){ c.setAttribute("aria-pressed", c.dataset.lib===b.dataset.lib?"true":"false"); });
+      renderLibrary(b.dataset.lib);
+    });
+
+    /* ---------- 初始化：默认生成《忆读书》给老师先看效果 ---------- */
+    renderSubjects(); renderLessonOptions();
+    (function(){
+      var yidu=LESSONS.filter(function(l){ return l.id==="yidushu"; })[0];
+      if(yidu){
+        state.lesson=yidu; $("#lessonSel").value="yidushu"; syncFromLesson();
+        var d=buildDeck(); if(d){ deckData=d; renderDeck(); }
+      }
+    })();
+    renderLibrary("全部");
+    </script>
+  </body>
+</html>
