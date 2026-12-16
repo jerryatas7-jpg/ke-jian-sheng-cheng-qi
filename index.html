@@ -506,7 +506,7 @@
       .grade-grid .chip small{display:block;font-size:11.5px;font-weight:500;opacity:.8;margin-top:3px}
       .sem-row{display:grid;grid-template-columns:1fr 1fr;gap:8px}
       .sem-row .chip{border-radius:10px;padding:11px 4px;text-align:center;font-weight:700}
-      .sem-row .chip small{font-weight:500;opacity:.8}
+      .sem-row .chip small{display:block;font-weight:500;opacity:.85;font-size:11.5px;line-height:1.45;margin-top:3px}
       .coverage-line{font-size:13px;color:var(--ink-soft);background:var(--panel-2);border:1px solid var(--line);border-radius:10px;padding:9px 12px;margin-bottom:16px;line-height:1.6}
       .coverage-line b{color:var(--ink)}
       .lesson-search{margin-bottom:8px}
@@ -522,7 +522,8 @@
       .selected-box{margin-top:16px;border:2px solid var(--accent);border-radius:12px;padding:14px;background:var(--panel-2)}
       .selected-box[hidden],.dl-row[hidden],.dl-more[hidden]{display:none!important}
       .selected-box .sel-label{font-size:12.5px;color:var(--ink-soft);font-weight:700}
-      .selected-box .sel-title{font-size:17px;font-weight:900;margin:3px 0 12px;line-height:1.45}
+      .selected-box .sel-title{font-size:17px;font-weight:900;margin:3px 0 4px;line-height:1.45}
+      .selected-box .sel-status{font-size:13px;font-weight:700;color:var(--gold);margin:0 0 12px;line-height:1.5}
       .selected-box .sel-btns{display:grid;grid-template-columns:1fr 1fr;gap:10px}
       .selected-box .sel-btns .dl-btn{padding:14px 8px;font-size:15.5px}
       @media (max-width:420px){.selected-box .sel-btns{grid-template-columns:1fr}}
@@ -568,13 +569,13 @@
         <div>
           <div class="intro-title-row">
             <h1>选一课，一键生成能上课的互动课件</h1>
-            <span class="version-badge" aria-label="教材版本：统编版，河南适用">统编版 · 河南适用</span>
+            <span class="version-badge" aria-label="教材版本：2026秋新教材，河南适用">2026秋新教材 · 河南适用</span>
           </div>
-          <p>只做小学语文、小学数学同步：语文 1–6 年级共 330 课时可选，数学 1–6 年级共 122 个单元可选。其中 12 课是精做内容（语文 6、数学 6，含手做定版《忆读书》15 页），其余课时按卡通模板现场生成，标“模板生成”，可下载网页版和可编辑 PPT 版。</p>
+          <p>只做小学语文、小学数学同步，按 2026 秋新教材目录：语文 1–6 年级共 316 课可选，数学 1–6 年级共 104 个单元可选。其中 12 课是精做内容（语文 6、数学 6，含手做定版《忆读书》15 页），其余课时按卡通模板现场生成，标“模板生成”，可下载网页版和可编辑 PPT 版。4–6 年级下册新版待平台发布，现按现行版目录列出并如实标注。</p>
         </div>
         <div class="stats" aria-label="样本库概况">
-          <div class="stat"><b>330 课时</b><span>小学语文 1–6 年级可选</span></div>
-          <div class="stat"><b>122 单元</b><span>小学数学 1–6 年级单元可选</span></div>
+          <div class="stat"><b>316 课</b><span>小学语文 1–6 年级可选</span></div>
+          <div class="stat"><b>104 单元</b><span>小学数学 1–6 年级单元可选</span></div>
           <div class="stat"><b>12 课精做</b><span>语文 6 · 数学 6</span></div>
           <div class="stat"><b>45 分钟</b><span>一课时节奏</span></div>
           <div class="stat"><b>每页配图</b><span>《江南》标准 · 贴合课文画面 + 画面说明</span></div>
@@ -615,6 +616,7 @@
           <div class="selected-box" id="selectedBox" hidden>
             <div class="sel-label">已选</div>
             <div class="sel-title" id="selectedTitle"></div>
+            <div class="sel-status" id="selectedStatus"></div>
             <div class="sel-btns">
               <button type="button" class="dl-btn main" id="openWebBtn2">打开网页版</button>
               <button type="button" class="dl-btn main" id="pptxBtn2" style="background:var(--accent);color:#fff">下载 PPT 版</button>
@@ -721,7 +723,7 @@
         </div>
         <div class="lib-grid" id="libGrid"></div>
         <div class="gap-note">
-          <b>覆盖范围如实说：</b>语文 1–6 年级 330 课时、数学 1–6 年级 122 个单元可选；精做 12 课（语文 6、数学 6），其余 440 课时/单元标“模板生成”，按卡通模板现场生成可下载的网页版与可编辑 PPT 版，课文原文、生字和例题细节请老师用「改字」填入。外部免费 PPT 模板此前实测 0 个下到（教案库连不上、麦克 PPT 标价金币只弹登录框、学科网为付费课件），本页不热链付费/登录模板，PPT 一律由生成器现场生成；《忆读书》PPT 为已做好的 63 页文件直链下载。
+          <b>覆盖范围如实说：</b>按 2026 秋新教材目录，语文 1–6 年级 316 课、数学 1–6 年级 104 个单元可选；精做 12 课（语文 6、数学 6），其余 408 课/单元标“模板生成”，按卡通模板现场生成可下载的网页版与可编辑 PPT 版，课文原文、生字和例题细节请老师用「改字」填入。1–3 年级上下册、4–6 年级上册为 2022课标修订版；4–6 年级下册（语文、数学都是）为现行版（新版下册待平台发布），选下册时和已选信息里都会标明。外部付费 PPT 模板 0 个下载到，本页不热链付费/登录模板，PPT 一律由生成器现场生成；《忆读书》PPT 为已做好的 63 页文件直链下载。
         </div>
       </section>
 
@@ -769,7 +771,7 @@
       </section>
 
       <footer>
-        课时清单：语文按统编版 1–6 年级课本目录，数学按人教版 1–6 年级课本目录单元；对外交付的课件请用教材原文逐字核对后重新生成。生成设置只在本页内使用，不保存、不上传。
+        课时清单：按 2026 秋新教材目录，语文统编版 1–6 年级共 316 课，数学人教版 1–6 年级共 104 个单元；4–6 年级下册为现行版（新版下册待平台发布），其余为 2022课标修订版。对外交付的课件请用教材原文逐字核对后重新生成。生成设置只在本页内使用，不保存、不上传。
       </footer>
     </div>
     <div class="web-overlay" id="webOverlay" hidden>
@@ -834,7 +836,7 @@
        keys:["天下奇观","横贯江面","白浪翻滚"]},
       {id:"yidushu", subject:"语文", grade:"五年级上册", title:"忆读书", author:"冰心", screens:15, tpl:"A", handmade:true,
        intro:"冰心奶奶七岁就开始读《三国演义》，一生读书万卷。她说：读书好，多读书，读好书。这九个字是怎么来的？",
-       tasks:["导入投票：你最爱读哪一类书","认识冰心：真实照片 + 视频","生字地图：13 个会写字点卡学","会认字与词语：15 个词语点一点","多音字四兄弟：传、着、卷、兴","多音字抢答赛：6 道题计分","课文三部分：逐步呈现","四大名著：四本真实封面点开看","读书时间轴：五个年龄节点","读书经历表：点空格对答案","好书的标准：心动神移还是索然无味","小小辩论会：一知半解好不好","九字赠言：读书好、多读书、读好书","读书护照：盖满 5 枚印章"],
+       tasks:["导入投票：你最爱读哪一类书","认识冰心：真实照片 + 视频","生字地图：13 个会写字点卡学","会认字与词语：13 个会认字、15 个词语点一点","多音字四兄弟：传、着、卷、兴","多音字抢答赛：6 道题计分","课文三部分：逐步呈现","四大名著：四本真实封面点开看","读书时间轴：五个年龄节点","读书经历表：点空格对答案","好书的标准：心动神移还是索然无味","小小辩论会：一知半解好不好","九字赠言：读书好、多读书、读好书","读书护照：盖满 5 枚印章"],
        quiz:{q:"冰心认为什么样的书是好书？", opts:["越厚越是好书","故事情节精彩、人物个性鲜明，读了能增知、长见、学做人","名气大的就是好书"], ans:1, hint:"回想她评价《三国演义》和《水浒传》时用的标准。"},
        vote:{q:"「一知半解地读书」——你赞同吗？", a:"赞同：先读起来，慢慢懂", b:"不赞同：读不懂就是浪费时间"},
        keys:["读书好","多读书","读好书"]},
@@ -879,8 +881,10 @@
 
     ];
 
-    /* 课时清单：语文按统编版课本目录（本地 330 个课时目录去重后的干净课名），数学按人教版课本目录单元 + 精做课时 */
-    var CATALOG = {"语文": {"1上": ["识字1 · 天地人", "识字2 · 金木水火土", "识字3 · 口耳目", "识字4 · 日月水火", "识字5 · 对韵歌", "拼音1 · a o e", "拼音2 · i u ü y w", "拼音3 · b p m f", "拼音4 · d t n l", "拼音5 · g k h", "拼音6 · j q x", "拼音7 · z c s", "拼音8 · zh ch sh r", "拼音9 · ai ei ui", "拼音10 · ao ou iu", "拼音11 · ie üe er", "拼音12 · an en in un ün", "拼音13 · ang eng ing ong", "秋天", "小小的船", "江南", "四季", "识字6 · 画", "识字7 · 大小多少", "识字8 · 小书包", "识字9 · 日月明", "识字10 · 升国旗", "影子", "比尾巴", "青蛙写诗", "雨点儿", "明天要远足", "大还是小", "项链", "雪地里的小画家", "乌鸦喝水", "小蜗牛"], "1下": ["识字1 · 春夏秋冬", "识字2 · 姓氏歌", "识字3 · 小青蛙", "识字4 · 猜字谜", "吃水不忘挖井人", "我多想去看看", "一个接一个", "四个太阳", "小公鸡和小鸭子", "树和喜鹊", "怎么都快乐", "静夜思", "夜色", "端午粽", "彩虹", "识字5 · 动物儿歌", "识字6 · 古对今", "识字7 · 操场上", "识字8 · 人之初", "古诗二首", "荷叶圆圆", "要下雨了", "文具的家", "一分钟", "动物王国开大会", "小猴子下山", "棉花姑娘", "咕咚", "小壁虎借尾巴"], "2上": ["小蝌蚪找妈妈", "我是什么", "植物妈妈有办法", "识字1 · 场景歌", "识字2 · 树之歌", "识字3 · 拍手歌", "识字4 · 田家四季歌", "曹冲称象", "玲玲的画", "一封信", "妈妈睡了", "古诗二首（登鹳雀楼 · 望庐山瀑布）", "古诗二首（夜宿山寺 · 敕勒歌）", "黄山奇石", "日月潭", "葡萄沟", "坐井观天", "寒号鸟", "我要的是葫芦", "八角楼上", "朱德的扁担", "难忘的泼水节", "刘胡兰", "雾在哪里", "雪孩子", "狐假虎威", "纸船和风筝", "风娃娃"], "2下": ["古诗二首（村居 · 咏柳）", "古诗二首（晓出净慈寺送林子方 · 绝句）", "找春天", "开满鲜花的小路", "邓小平爷爷植树", "雷锋叔叔，你在哪里", "千人糕", "一匹出色的马", "识字1 · 神州谣", "识字2 · 传统节日", "识字3 · “贝”的故事", "识字4 · 中国美食", "彩色的梦", "枫树上的喜鹊", "沙滩上的童话", "我是一只小虫子", "寓言二则", "画杨桃", "小马过河", "雷雨", "要是你在野外迷了路", "太空生活趣事多", "大象的耳朵", "蜘蛛开店", "青蛙卖泥塘", "小毛虫", "祖先的摇篮", "当世界年纪还小的时候", "羿射九日"], "3上": ["大青树下的小学", "花的学校", "不懂就要问", "古诗三首（山行 · 赠刘景文 · 夜书所见）", "古诗三首（望天门山 · 饮湖上初晴后雨 · 望洞庭）", "铺满金色巴掌的水泥道", "秋天的雨", "听听，秋的声音", "卖火柴的小女孩", "那一定会很好", "在牛肚子里旅行", "一块奶酪", "总也倒不了的老屋", "胡萝卜先生的长胡子", "小狗学叫", "搭船的鸟", "金色的草地", "富饶的西沙群岛", "海滨小城", "美丽的小兴安岭", "大自然的声音", "读不完的大书", "父亲、树林和鸟", "司马光", "灰雀", "手术台就是阵地", "一个粗瓷大碗"], "3下": ["古诗三首（绝句 · 惠崇春江晚景 · 三衢道中）", "古诗三首（元日 · 清明 · 九月九日忆山东兄弟）", "燕子", "荷花", "昆虫备忘录", "守株待兔", "陶罐和铁罐", "鹿角和鹿腿", "池子与河流", "纸的发明", "赵州桥", "一幅名扬中外的画", "花钟", "蜜蜂", "小虾", "宇宙的另一边", "我变成了一棵树", "童年的水墨画", "剃头大师", "肥皂泡", "我不能失信", "我们奇妙的世界", "海底世界", "火烧云", "慢性子裁缝和急性子顾客", "方帽子店", "漏", "枣核"], "4上": ["观潮", "走月亮", "现代诗二首", "繁星", "一个豆荚里的五粒豆", "夜间飞行的秘密", "呼风唤雨的世纪", "蝴蝶的家", "古诗三首（暮江吟 · 题西林壁 · 雪梅）", "古诗三首（出塞 · 凉州词 · 夏日绝句）", "爬山虎的脚", "蟋蟀的住宅", "盘古开天地", "精卫填海", "普罗米修斯", "女娲补天", "麻雀", "爬天都峰", "牛和鹅", "一只窝囊的大老虎", "陀螺", "为中华之崛起而读书", "梅兰芳蓄须", "延安，我把你追寻", "王戎不取道旁李", "西门豹治邺", "故事二则"], "4下": ["古诗词三首", "乡下人家", "天窗", "三月桃花水", "琥珀", "飞向蓝天的恐龙", "纳米技术就在我们身边", "千年梦圆在今朝", "短诗三首", "绿", "白桦", "在天晴了的时候", "猫", "母鸡", "白鹅", "海上日出", "记金华的双龙洞", "文言文二则", "小英雄雨来（节选）", "我们家的男子汉", "芦花鞋", "古诗三首", "“诺曼底号”遇难记", "黄继光", "挑山工", "宝葫芦的秘密（节选）", "巨人的花园", "海的女儿"], "5上": ["白鹭", "落花生", "桂花雨", "珍珠鸟", "搭石", "将相和", "什么比猎豹的速度更快", "冀中的地道战", "猎人海力布", "牛郎织女（一）", "牛郎织女（二）", "古诗三首", "少年中国说（节选）", "圆明园的毁灭", "小岛", "太阳", "松鼠", "慈母情深", "父爱之舟", "“精彩极了”和“糟糕透了”", "古诗词三首", "四季之美", "鸟的天堂", "月迹", "古人谈读书", "忆读书", "我的“长生果”"], "5下": ["古诗三首（四时田园杂兴 · 稚子弄冰 · 村晚）", "古诗三首（从军行 · 秋夜将晓出篱门迎凉有感 · 闻官军收河南河北）", "祖父的园子", "月是故乡明", "梅花魂", "草船借箭", "景阳冈", "猴王出世", "红楼春趣", "青山处处埋忠骨", "军神", "清贫", "人物描写一组", "刷子李", "自相矛盾", "田忌赛马", "跳水", "威尼斯的小艇", "牧场之国", "金字塔", "杨氏之子", "手指", "童年的发现"], "6上": ["草原", "丁香结", "古诗词三首", "花之歌", "七律·长征", "狼牙山五壮士", "开国大典", "灯光", "我的战友邱少云", "竹节人", "宇宙生命之谜", "故宫博物院", "桥", "穷人", "金色的鱼钩", "夏天里的成长", "盼", "古诗三首", "只有一个地球", "青山不老", "三黑和土地", "文言文二则", "月光曲", "京剧趣谈", "少年闰土", "好的故事", "我的伯父鲁迅先生", "有的人"], "6下": ["北京的春节", "腊八粥", "古诗三首（寒食 · 迢迢牵牛星 · 十五夜望月）", "古诗三首（马诗 · 石灰吟 · 竹石）", "藏戏", "鲁滨逊漂流记（节选）", "骑鹅旅行记（节选）", "汤姆·索亚历险记（节选）", "匆匆", "那个星期天", "十六年前的回忆", "为人民服务", "董存瑞舍身炸暗堡", "文言文二则", "真理诞生于一百个问号之后", "表里的生物", "他们那时候多有趣啊", "古诗词诵读 · 采薇·送元二使安西·春夜喜雨·早春呈水部张十八员外·江上渔者", "古诗词诵读 · 泊船瓜洲·游园不值·卜算子·浣溪沙·清平乐"]}, "数学": {"1上": ["准备课", "位置", "5以内数的认识和加减法", "认识图形（一）", "6~10的认识和加减法", "11~20各数的认识", "数学乐园", "认识钟表", "20以内的进位加法", "总复习"], "1下": ["认识图形（二）", "20以内的退位减法", "分类与整理", "100以内数的认识", "摆一摆想一想", "认识人民币", "100以内的加法和减法（一）", "找规律", "总复习"], "2上": ["长度单位", "100以内的加法和减法（二）", "角的初步认识", "表内乘法（一）", "观察物体（一）", "表内乘法（二）", "量一量比一比", "认识时间", "数学广角—搭配（一）", "总复习"], "2下": ["数据收集和整理", "表内除法（一）", "图形的运动（一）", "表内除法（二）", "混合运算", "有余数的除法", "小小设计师", "万以内数的认识", "克和千克", "数学广角—推理", "总复习"], "3上": ["时分秒", "万以内的加法和减法（一）", "测量", "万以内的加法和减法（二）", "倍的认识", "多位数乘一位数", "数字编码", "长方形和正方形", "分数的初步认识", "数学广角—集合", "总复习"], "3下": ["位置与方向（一）", "除数是一位数的除法", "复式统计表", "两位数乘两位数", "面积", "年月日", "制作活动日历", "小数的初步认识", "数学广角—搭配（二）", "我们的校园", "总复习"], "4上": ["大数的认识", "1亿有多大", "公顷和平方千米", "角的度量", "三位数乘两位数", "平行四边形和梯形", "除数是两位数的除法", "条形统计图", "数学广角—优化", "总复习"], "4下": ["四则运算", "观察物体（二）", "运算律", "小数的意义和性质", "三角形", "小数的加法和减法", "图形的运动（二）", "平均数与条形统计图", "营养午餐", "数学广角—鸡兔同笼", "总复习"], "5上": ["小数乘法", "位置", "小数除法", "可能性", "掷一掷", "简易方程", "多边形的面积", "数学广角—植树问题", "总复习"], "5下": ["观察物体（三）", "因数和倍数", "长方体和正方体", "探索图形", "分数的意义和性质", "图形的运动（三）", "分数的加法和减法", "怎样通知最快", "折线统计图", "数学广角—找次品", "总复习"], "6上": ["分数乘法", "位置与方向（二）", "分数除法", "比", "圆", "确定起跑线", "百分数（一）", "扇形统计图", "节约用水", "数学广角—数与形", "总复习"], "6下": ["负数", "百分数（二）", "生活与百分数", "圆柱与圆锥", "比例", "自行车里的数学", "数学广角—鸽巢问题", "整理和复习"]}};
+    /* 课时清单：2026秋新教材目录（语文统编版 316 课、数学人教版 104 单元，课名与顺序逐字采用新目录）；
+       4–6 年级下册为现行版（新版下册待平台发布），其余册为 2022课标修订版 */
+    var CATALOG = {"语文": {"1上": ["识字1 · 天地人", "识字2 · 金木水火土", "识字3 · 口耳目手足", "识字4 · 日月山川", "拼音1 · a o e", "拼音2 · i u ü", "拼音3 · b p m f", "拼音4 · d t n l", "拼音5 · g k h", "拼音6 · j q x", "拼音7 · z c s", "拼音8 · zh ch sh r", "拼音9 · y w", "拼音10 · ai ei ui", "拼音11 · ao ou iu", "拼音12 · ie üe er", "拼音13 · an en in un ün", "拼音14 · ang eng ing ong", "秋天", "江南", "雪地里的小画家", "四季", "识字5 · 对韵歌", "识字6 · 日月明", "识字7 · 小书包", "识字8 · 升国旗", "小小的船", "影子", "两件宝", "比尾巴", "乌鸦喝水", "雨点儿"], "1下": ["识字1 · 春夏秋冬", "识字2 · 姓氏歌", "识字3 · 小青蛙", "识字4 · 猜字谜", "热爱中国共产党", "吃水不忘挖井人", "我多想去看看", "小公鸡和小鸭子", "树和喜鹊", "怎么都快乐", "静夜思", "夜色", "端午粽", "识字5 · 动物儿歌", "识字6 · 古对今", "识字7 · 操场上", "识字8 · 人之初", "古诗二首（池上 · 小池）", "浪花", "荷叶圆圆", "要下雨了", "文具的家", "一分钟", "动物王国开大会", "小猴子下山", "棉花姑娘", "咕咚", "小壁虎借尾巴"], "2上": ["小蝌蚪找妈妈", "我是什么", "植物妈妈有办法", "识字1 · 场景歌", "识字2 · 树之歌", "识字3 · 拍手歌", "识字4 · 田家四季歌", "彩虹", "去外婆家", "数星星的孩子", "古诗二首（登鹳雀楼 · 望庐山瀑布）", "黄山奇石", "日月潭", "葡萄沟", "坐井观天", "寒号鸟", "我要的是葫芦", "八角楼上", "朱德的扁担", "难忘的泼水节", "刘胡兰", "古诗二首（江雪 · 敕勒歌）", "雾在哪里", "雪孩子", "称赞", "纸船和风筝", "快乐的小河"], "2下": ["古诗二首（咏柳 · 村居）", "找春天", "开满鲜花的小路", "邓小平爷爷植树", "雷锋叔叔，你在哪里", "千人糕", "我不是最弱小的", "识字1 · 神州谣", "识字2 · 传统节日", "识字3 · “贝”的故事", "识字4 · 中国美食", "彩色的梦", "一匹出色的马", "枫树上的喜鹊", "寓言二则（亡羊补牢 · 揠苗助长）", "画杨桃", "小马过河", "古诗二首（绝句 · 晓出净慈寺送林子方）", "雷雨", "要是你在野外迷了路", "太空生活趣事多", "大象的耳朵", "蜘蛛开店", "青蛙卖泥塘", "小毛虫", "羿射九日", "黄帝的传说", "大禹治水"], "3上": ["大青树下的小学", "花的学校", "不懂就要问", "古诗三首（望洞庭 · 山行 · 夜书所见）", "铺满金色巴掌的水泥道", "秋天的雨", "听听，秋的声音", "总也倒不了的老屋", "犟龟", "小狗学叫", "宝葫芦的秘密（节选）", "在牛肚子里旅行", "一块奶酪", "搭船的鸟", "金色的草地", "富饶的西沙群岛", "海滨小城", "美丽的小兴安岭", "香港，璀璨的明珠", "古诗三首（鹿柴 · 望天门山 · 饮湖上初晴后雨）", "大自然的声音", "读不完的大书", "司马光", "一定要争气", "手术台就是阵地", "一个粗瓷大碗"], "3下": ["古诗三首（绝句 · 惠崇春江晚景 · 三衢道中）", "燕子", "荷花", "昆虫备忘录", "守株待兔", "会摇尾巴的狼", "鹿角和鹿腿", "池子与河流", "海底世界", "石蜂", "小虾", "古诗三首（元日 · 清明 · 九月九日忆山东兄弟）", "纸的发明", "赵州桥", "一幅名扬中外的画", "胡萝卜先生的长胡子", "我变成了一棵树", "童年的水墨画", "肥皂泡", "灰雀", "我不能失信", "火烧云", "暴风雨来临之前", "我们奇妙的世界", "慢性子裁缝和急性子顾客", "漏", "枣核"], "4上": ["观潮", "繁星", "现代诗二首（秋晚的江上 · 花牛歌）", "一个豆荚里的五粒豆", "夜间飞行的秘密", "方帽子店", "田忌赛马", "古诗三首（暮江吟 · 题西林壁 · 雪梅）", "爬山虎的脚", "蟋蟀的住宅", "盘古开天地", "精卫填海", "普罗米修斯", "女娲补天", "麻雀", "爬天都峰", "长城", "颐和园", "秦兵马俑", "牛和鹅", "一只窝囊的大老虎", "陀螺", "王戎不取道旁李", "我将无我，不负人民", "为中华之崛起而读书", "延安，我把你追寻", "古诗三首（凉州词 · 出塞 · 夏日绝句）"], "4下": ["古诗词三首（四时田园杂兴 · 宿新市徐公店 · 清平乐·村居）", "乡下人家", "天窗", "三月桃花水", "琥珀", "飞向蓝天的恐龙", "纳米技术就在我们身边", "千年梦圆在今朝", "短诗三首", "绿", "白桦", "在天晴了的时候", "猫", "母鸡", "白鹅", "海上日出", "记金华的双龙洞", "文言文二则（囊萤夜读 · 铁杵成针）", "小英雄雨来（节选）", "我们家的男子汉", "芦花鞋", "古诗三首（芙蓉楼送辛渐 · 塞下曲 · 墨梅）", "黄继光", "“诺曼底号”遇难记", "挑山工", "宝葫芦的秘密（节选）", "巨人的花园", "海的女儿"], "5上": ["桂花雨", "落花生", "珍珠鸟", "冀中的地道战", "将相和", "什么比猎豹的速度更快", "“诺曼底号”遇难记", "猎人海力布", "牛郎织女（一）", "牛郎织女（二）", "古诗三首（示儿 · 题临安邸 · 己亥杂诗）", "少年中国说（节选）", "圆明园的毁灭", "梅兰芳蓄须明志", "太阳", "金字塔", "慈母情深", "父爱之舟", "航天员写给孩子的信", "古诗三首（山居秋暝 · 枫桥夜泊 · 早春呈水部张十八员外）", "第一场雪", "白鹭", "古人谈读书", "忆读书", "走遍天下书为侣"], "5下": ["古诗三首（四时田园杂兴 · 稚子弄冰 · 村晚）", "祖父的园子", "月是故乡明", "梅花魂", "草船借箭", "景阳冈", "猴王出世", "红楼春趣", "古诗三首（从军行 · 秋夜将晓出篱门迎凉有感 · 闻官军收河南河北）", "青山处处埋忠骨", "军神", "清贫", "人物描写一组", "刷子李", "自相矛盾", "田忌赛马", "跳水", "威尼斯的小艇", "牧场之国", "金字塔", "杨氏之子", "手指", "童年的发现"], "6上": ["草原", "丁香结", "古诗词三首（宿建德江 · 六月二十七日望湖楼醉书 · 西江月·夜行黄沙道中）", "七律·长征", "狼牙山五壮士", "开国大典", "我的战友邱少云", "竹节人", "宇宙生命之谜", "故宫博物院", "桥", "穷人", "金色的鱼钩", "灯光", "盼", "只有一个地球", "青山不老", "三黑和土地", "古诗三首（浪淘沙 · 江南春 · 书湖阴先生壁）", "文言文二则（两小儿辩日 · 曹冲称象）", "表里的生物", "他们那时候多有趣啊", "少年闰土", "好的故事", "我的伯父鲁迅先生", "有的人"], "6下": ["北京的春节", "腊八粥", "古诗三首（寒食 · 迢迢牵牛星 · 十五夜望月）", "藏戏", "鲁滨逊漂流记（节选）", "骑鹅旅行记（节选）", "汤姆·索亚历险记（节选）", "匆匆", "那个星期天", "古诗三首（马诗 · 石灰吟 · 竹石）", "十六年前的回忆", "为人民服务", "董存瑞舍身炸暗堡", "文言文二则（学弈 · 两小儿辩日）", "真理诞生于一百个问号之后", "表里的生物", "他们那时候多有趣啊", "古诗词诵读 · 采薇·送元二使安西·春夜喜雨·早春呈水部张十八员外·江上渔者", "古诗词诵读 · 泊船瓜洲·游园不值·卜算子·浣溪沙·清平乐"]}, "数学": {"1上": ["数学游戏", "5以内数的认识和加、减法", "6～10的认识和加、减法", "认识立体图形", "11～20的认识", "20以内的进位加法", "复习与关联"], "1下": ["认识平面图形", "20以内的退位减法", "100以内数的认识", "100以内的口算加、减法", "100以内的笔算加、减法", "数量间的加减关系", "欢乐购物街", "复习与关联"], "2上": ["分类与整理", "1～6的表内乘法", "1～6的表内除法", "校园小导游", "厘米和米", "身体上的尺子", "7～9的表内乘、除法", "复习与关联"], "2下": ["时间在哪里", "有余数的除法", "数量间的乘除关系", "万以内数的认识", "万以内的加法和减法", "数学连环画", "复习与关联"], "3上": ["观察物体", "混合运算", "毫米、分米和千米", "曹冲称象的故事", "多位数乘一位数", "数字编码", "线和角", "分数的初步认识", "复习与关联"], "3下": ["生活中的运动现象", "除数是一位数的除法", "长方形和正方形", "图形的面积", "数据的收集与整理", "年、月、日的秘密", "小数的初步认识", "复习与关联"], "4上": ["万以上数的认识", "1亿有多大", "角的度量", "多位数乘两位数", "加法模型和乘法模型", "平行四边形和梯形", "条形统计图", "寻找宝藏", "复习与关联"], "4下": ["四则运算", "观察物体（二）", "运算律", "小数的意义和性质", "三角形", "小数的加法和减法", "图形的运动（二）", "平均数与条形统计图", "营养午餐", "数学广角—鸡兔同笼", "总复习"], "5上": ["观察简单组合体", "小数乘法", "小数除法", "图形的运动", "用字母表示数和数量关系", "多边形的面积", "有趣的密铺", "可能性", "复习与关联"], "5下": ["观察物体（三）", "因数和倍数", "长方体和正方体", "探索图形", "分数的意义和性质", "图形的运动（三）", "分数的加法和减法", "怎样通知最快", "折线统计图", "数学广角—找次品", "总复习"], "6上": ["确定位置", "分数乘法", "分数除法", "生活中的负数", "圆", "体育中的数学", "百分数", "水是生命之源", "复习与关联"], "6下": ["负数", "百分数（二）", "生活与百分数", "圆柱与圆锥", "比例", "自行车里的数学", "数学广角—鸽巢问题", "整理和复习"]}};
+    var BOOK_STATUS = {"语文": {"1上": "2022课标修订版", "1下": "2022课标修订版", "2上": "2022课标修订版", "2下": "2022课标修订版", "3上": "2022课标修订版", "3下": "2022课标修订版", "4上": "2022课标修订版", "4下": "现行版（新版下册待平台发布）", "5上": "2022课标修订版", "5下": "现行版（新版下册待平台发布）", "6上": "2022课标修订版", "6下": "现行版（新版下册待平台发布）"}, "数学": {"1上": "2022课标修订版", "1下": "2022课标修订版", "2上": "2022课标修订版", "2下": "2022课标修订版", "3上": "2022课标修订版", "3下": "2022课标修订版", "4上": "2022课标修订版", "4下": "现行版（新版下册待平台发布）", "5上": "2022课标修订版", "5下": "现行版（新版下册待平台发布）", "6上": "2022课标修订版", "6下": "现行版（新版下册待平台发布）"}};
     var TPL_NAMES = {A:"语文精读型", B:"数学探究型", C:"低年级型"};
     var state = {
       subject:"语文", gradeNum:1, semester:"上", tpl:"C", fun:"标准", minutes:45,
@@ -900,6 +904,7 @@
     /* ---------- 四级联动选课：学科 → 年级 → 上/下册 → 课时 ---------- */
     var GRADE_NAMES=["","一年级","二年级","三年级","四年级","五年级","六年级"];
     function gradeLabel(g,sem){ return GRADE_NAMES[g]+sem+"册"; }
+    function bookStatus(subject,g,sem){ return (BOOK_STATUS[subject]||{})[g+sem]||""; }
     function cleanTitle(disp){ return disp.replace(/^(识字\d+|拼音\d+|古诗词诵读) · /,""); }
     /* 把课时清单展开成可选课：精做课用 LESSONS 里的完整内容，其余标模板生成 */
     var ALL_LESSONS=[];
@@ -907,18 +912,18 @@
       for(var g=1;g<=6;g++){ ["上","下"].forEach(function(sem){
         (CATALOG[subject][g+sem]||[]).forEach(function(disp,i){
           var title=cleanTitle(disp), gl=gradeLabel(g,sem);
-          var FINE_UNIT={"数学|四年级下册|小数的意义和性质":"xiaoshu","数学|五年级上册|多边形的面积":"sanjiaoxing","数学|五年级下册|分数的意义和性质":"yuefen","数学|六年级上册|圆":"yuanmianji","数学|六年级上册|百分数（一）":"baifenshu","数学|六年级下册|圆柱与圆锥":"yuanzhu"};
+          var FINE_UNIT={"数学|四年级下册|小数的意义和性质":"xiaoshu","数学|五年级上册|多边形的面积":"sanjiaoxing","数学|五年级下册|分数的意义和性质":"yuefen","数学|六年级上册|圆":"yuanmianji","数学|六年级上册|百分数":"baifenshu","数学|六年级下册|圆柱与圆锥":"yuanzhu"};
           var fineId=FINE_UNIT[subject+"|"+gl+"|"+title];
           var fine=fineId ? LESSONS.filter(function(l){ return l.id===fineId; })[0]
             : LESSONS.filter(function(l){ return l.subject===subject && l.grade===gl && l.title===title; })[0];
           if(fine){
-            fine.gradeNum=g; fine.semester=sem; fine.templateOnly=false;
+            fine.gradeNum=g; fine.semester=sem; fine.templateOnly=false; fine.bookStatus=bookStatus(subject,g,sem);
             fine.unitTitle=title;
             fine.catalogTitle= fineId ? (disp+"（精做样例《"+fine.title+"》）") : disp;
             ALL_LESSONS.push(fine);
           } else {
             ALL_LESSONS.push({id:"cat-"+subject+"-"+g+sem+"-"+i, subject:subject, grade:gl, gradeNum:g, semester:sem,
-              title:title, catalogTitle:disp, templateOnly:true,
+              title:title, catalogTitle:disp, templateOnly:true, bookStatus:bookStatus(subject,g,sem),
               tpl: subject==="数学" ? "B" : (g<=2 ? "C" : "A")});
           }
         });
@@ -936,7 +941,7 @@
     }
     function renderCoverage(){
       var y=countFor("语文"), m=countFor("数学"), yf=fineCount("语文"), mf=fineCount("数学");
-      $("#coverageLine").innerHTML="小学语文 <b>"+y+" 课时</b>（精做 "+yf+" · 模板生成 "+(y-yf)+"）<br>小学数学 <b>"+m+" 个单元</b>（精做样例 "+mf+" · 模板生成 "+(m-mf)+"）";
+      $("#coverageLine").innerHTML="2026秋新教材 · 河南适用<br>小学语文 <b>"+y+" 课</b>（精做 "+yf+" · 模板生成 "+(y-yf)+"）<br>小学数学 <b>"+m+" 个单元</b>（精做样例 "+mf+" · 模板生成 "+(m-mf)+"）<br>4–6 年级下册：现行版（新版下册待平台发布）；其余册：2022课标修订版";
     }
     function renderSubjects(){
       var box=$("#subjectChips"); box.innerHTML="";
@@ -971,7 +976,7 @@
       ["上","下"].forEach(function(sem){
         var b=document.createElement("button");
         b.type="button"; b.className="chip"; b.dataset.sem=sem;
-        b.innerHTML=esc(sem+"册")+" <small>"+lessonsFor(state.subject,state.gradeNum,sem).length+(state.subject==="数学"?" 单元":" 课")+"</small>";
+        b.innerHTML=esc(sem+"册")+"<small>"+lessonsFor(state.subject,state.gradeNum,sem).length+(state.subject==="数学"?" 单元":" 课")+" · "+esc(bookStatus(state.subject,state.gradeNum,sem))+"</small>";
         b.setAttribute("aria-pressed", sem===state.semester?"true":"false");
         b.addEventListener("click", function(){
           if(state.semester===sem) return;
@@ -991,7 +996,7 @@
       var list=currentList();
       var sel=$("#lessonSel"); sel.innerHTML="";
       var ph=document.createElement("option"); ph.value="";
-      ph.textContent="请选择"+(state.subject==="数学"?"单元/课时":"课时")+"（"+gradeLabel(state.gradeNum,state.semester)+" · "+state.subject+" · 共 "+all.length+(state.subject==="数学"?" 个单元":" 课")+"）";
+      ph.textContent="请选择"+(state.subject==="数学"?"单元/课时":"课时")+"（"+gradeLabel(state.gradeNum,state.semester)+" · "+state.subject+" · 共 "+all.length+(state.subject==="数学"?" 个单元":" 课")+" · "+bookStatus(state.subject,state.gradeNum,state.semester)+"）";
       sel.appendChild(ph);
       list.forEach(function(l){
         var o=document.createElement("option"); o.value=l.id;
@@ -1012,16 +1017,17 @@
         box.appendChild(b);
       });
       var fine=all.filter(function(l){ return !l.templateOnly; }).length;
-      $("#listCount").textContent=gradeLabel(state.gradeNum,state.semester)+" · "+state.subject+"共 "+all.length+(state.subject==="数学"?" 个单元":" 课")+"（"+(state.subject==="数学"?"精做样例":"精做")+" "+fine+" · 模板生成 "+(all.length-fine)+"）"
+      $("#listCount").textContent=gradeLabel(state.gradeNum,state.semester)+" · "+state.subject+"共 "+all.length+(state.subject==="数学"?" 个单元":" 课")+"（"+(state.subject==="数学"?"精做样例":"精做")+" "+fine+" · 模板生成 "+(all.length-fine)+"）· "+bookStatus(state.subject,state.gradeNum,state.semester)
         +($("#lessonSearch").value.trim() ? "，搜到 "+list.length+" 课" : "");
     }
     function clearSelection(){
       state.lesson=null; state.custom="";
       var ct=$("#customTitle"); if(ct) ct.value="";
       var sb=$("#selectedBox"); if(sb) sb.hidden=true;
+      var ss=$("#selectedStatus"); if(ss) ss.textContent="";
       deckData=null;
       $("#deckTitle").innerHTML="先选一课<span>学科 → 年级 → 上/下册 → 课时，选中就生成</span>";
-      $("#stage").innerHTML='<div class="stage-empty"><b>'+esc(gradeLabel(state.gradeNum,state.semester)+" · "+state.subject)+'</b><span>在左边第四步选一课，这里马上生成能上课的互动课件；选中后会出现「打开网页版」和「下载 PPT 版」。</span></div>';
+      $("#stage").innerHTML='<div class="stage-empty"><b>'+esc(gradeLabel(state.gradeNum,state.semester)+" · "+state.subject+" · "+bookStatus(state.subject,state.gradeNum,state.semester))+'</b><span>在左边第四步选一课，这里马上生成能上课的互动课件；选中后会出现「打开网页版」和「下载 PPT 版」。</span></div>';
       $("#thumbRow").innerHTML=""; $("#progressFill").style.width="0";
       $("#pageInfo").textContent="0 / 0";
       $("#dlRow").hidden=true; $("#dlMore").hidden=true;
@@ -1034,6 +1040,7 @@
       syncFromLesson();
       renderSubjects(); renderGrades(); renderSemesters(); renderLessonOptions();
       $("#selectedTitle").textContent=gradeLabel(l.gradeNum,l.semester)+" · "+l.subject+" · "+(l.subject==="数学"&&!l.templateOnly ? l.unitTitle+"（精做样例《"+l.title+"》）" : "《"+l.title+"》"+(l.templateOnly?"（模板生成）":"（精做）"));
+      $("#selectedStatus").textContent="教材版本："+gradeLabel(l.gradeNum,l.semester)+" · "+l.bookStatus;
       $("#selectedBox").hidden=false;
       var d=buildDeck();
       if(d){ deckData=d; renderDeck(); }
@@ -1084,12 +1091,15 @@
       {c:'朴',py:'pǔ',words:'朴素 · 质朴 · 朴实 · 俭朴',sent:'好书的标准：情感真实质朴的书，最能打动人。',tip:'书写贴士：木字旁加“卜”，只有六画，是 13 个字里最瘦小的一个。'},
       {c:'某',py:'mǒu',words:'某年 · 某人 · 某种 · 某地',sent:'课文原句：因此，某年的六一国际儿童节……我只写了九个字。',tip:'书写贴士：甘加木——不点名的时候，就用“某”来代替。'}
     ];
+    /* 新版会认字 13 个：宴、述、传、煞、勉、寇、贾、刊、琐、榜、栩、呻、某 */
     var HM_REN=[
-      {c:'斩',py:'zhǎn',w:'斩断 · 斩首'},{c:'葛',py:'gě',w:'诸葛亮 · 葛藤'},
-      {c:'浒',py:'hǔ',w:'水浒传 · 浒苔'},{c:'鲁',py:'lǔ',w:'鲁智深 · 粗鲁'},
-      {c:'煞',py:'shà',w:'地煞 · 天罡地煞'},{c:'寇',py:'kòu',w:'荡寇志 · 敌寇'},
+      {c:'宴',py:'yàn',w:'宴会 · 设宴'},{c:'述',py:'shù',w:'述说 · 讲述'},
+      {c:'传',py:'zhuàn / chuán',w:'《水浒传》· 传说'},{c:'煞',py:'shà',w:'地煞 · 天罡地煞'},
+      {c:'勉',py:'miǎn',w:'勉励 · 勤勉'},{c:'寇',py:'kòu',w:'荡寇志 · 敌寇'},
+      {c:'贾',py:'jiǎ / gǔ',w:'贾宝玉 · 商贾'},{c:'刊',py:'kān',w:'书刊 · 刊物'},
+      {c:'琐',py:'suǒ',w:'烦琐 · 琐事'},{c:'榜',py:'bǎng',w:'榜样 · 张榜'},
       {c:'栩',py:'xǔ',w:'栩栩如生'},{c:'呻',py:'shēn',w:'无病而呻 · 呻吟'},
-      {c:'琐',py:'suǒ',w:'烦琐 · 琐事'},{c:'篇',py:'piān',w:'一篇 · 篇目'}
+      {c:'某',py:'mǒu',w:'某年 · 某人'}
     ];
     var HM_WORDS=[
       {w:'津津有味',m:'形容吃东西或读书很有滋味、兴趣很浓。冰心读《三国演义》就是津津有味。'},
@@ -1193,15 +1203,15 @@
         +'<p class="sub hm-step hm-char-progress">已点亮 0 / 13 个生字</p>'
         +hmStepBar());
       /* 5 会认字 + 词语 */
-      push('words','class','会认字与词语15',
+      push('words','class','会认字13与词语15',
         hmHead('字词闯关 · 二','13–17 分钟','books','tb')
-        +'<h3 data-edit>会认字补充 + 词语加油站（15 个词语）</h3>'
+        +'<h3 data-edit>会认字补充（13 个）+ 词语加油站（15 个词语）</h3>'
         +'<p class="sub" data-edit>课文里还有一批“会认字”，藏在名著的人名和故事里。点一点，看看你认不认识；再点词语，意思马上出现。</p>'
         +'<div class="hm-step on"><span class="hm-tag">会认字（点一点自测）</span><div class="hm-ren">'
         +HM_REN.map(function(it){
             return '<button type="button" class="hm-ren-chip" data-py="'+esc(it.py)+'" data-w="'+esc(it.w)+'"><b>'+esc(it.c)+'</b> 点我</button>';
           }).join('')
-        +'</div><p class="sub">提示：斩（三国斩将）、葛（诸葛亮）、浒（水浒传）、鲁（鲁智深）、煞（天罡地煞）、寇（荡寇志）、栩（栩栩如生）、呻（无病而呻）、琐（烦琐）、篇（一篇）。</p></div>'
+        +'</div><p class="sub">本课会认字共 13 个：宴（宴会）、述（述说）、传（《水浒传》）、煞（天罡地煞）、勉（勉励）、寇（荡寇志）、贾（贾宝玉）、刊（刊物）、琐（烦琐）、榜（榜样）、栩（栩栩如生）、呻（无病而呻）、某（某年）。</p></div>'
         +'<div class="hm-step"><span class="hm-tag">词语表 · 点词语看意思</span><div class="hm-words">'
         +HM_WORDS.map(function(it){
             return '<button type="button" class="hm-word" data-mean="'+esc(it.m)+'">'+esc(it.w)+'</button>';
@@ -1334,7 +1344,7 @@
     function currentTopic(){
       if(state.custom){
         return {
-          title:state.custom, grade:state.grade||gradeLabel(state.gradeNum,state.semester), author:"",
+          title:state.custom, grade:state.grade||gradeLabel(state.gradeNum,state.semester), author:"", bookStatus:bookStatus(state.subject,state.gradeNum,state.semester),
           intro:"先想一想：关于「"+state.custom+"」，你已经知道什么？最想弄明白的是什么？把问题写下来，这节课我们一起解决它。",
           tasks: state.tpl==="B"
             ? ["旧工具盘点：这节课要用到的旧知识","情境问题：从一个真实问题出发","动手操作：拼一拼、画一画、算一算","归纳结论：把发现写成一句话","例题分步：跟着板书一步一步做","判断说理：这样做对吗，说说理由"]
@@ -1353,7 +1363,7 @@
       if(l && l.templateOnly){
         var isMath=l.subject==="数学";
         return {
-          title:l.title, grade:l.grade, author:"", templateOnly:true,
+          title:l.title, grade:l.grade, author:"", templateOnly:true, bookStatus:l.bookStatus,
           intro: isMath
             ? "情境导入：今天学习《"+l.title+"》。先想一想：生活中哪里会用到它？（模板生成：例题和数字请老师在「改字」里填入）"
             : "打开课本《"+l.title+"》，先自己读一读：这篇课文写了什么？你最想弄明白什么？（模板生成：生字、课文原文请老师在「改字」里填入）",
@@ -1392,7 +1402,7 @@
       var perExplore = tpl==="B" ? "动手做：先自己试，再和同桌对一对。" : tpl==="C" ? "大声读：加上动作，读给大家听。" : "细读这一段，带着问题找答案。";
       var slides=[];
       slides.push({type:"cover", kicker:"封面", title:"《"+t.title+"》"+(t.author?" · "+t.author:""),
-        body:"", meta:["小学 · "+state.subject, t.grade, TPL_NAMES[tpl], t.templateOnly?"模板生成":(state.subject==="数学"?"精做样例":"精做"), mins+" 分钟一课时"]});
+        body:"", meta:["小学 · "+state.subject, t.grade, t.bookStatus||bookStatus(state.subject,state.gradeNum,state.semester), TPL_NAMES[tpl], t.templateOnly?"模板生成":(state.subject==="数学"?"精做样例":"精做"), mins+" 分钟一课时"]});
       slides.push({type:"lead", kicker:"情境导入 · 0–5 分钟", title:"先来想一想", body:t.intro,
         foot:"导入只抛问题，不讲新知识——让学生先开口。"});
       slides.push({type:"cards", kicker:"旧知唤醒 · 快问快答", title: tpl==="B" ? "今天要用的旧工具" : "先热热身",
@@ -1572,9 +1582,9 @@
       var stage=$("#stage");
       stage.innerHTML=deckData.slides.map(slideHTML).join("");
       if(deckData.handmade){
-        $("#deckTitle").innerHTML="《"+esc(deckData.topic.title)+"》手做定版<span>五年级上册 · 共 15 页 · 13 个生字 · 4 个多音字 · 冰心真实照片 · 四本真实封面 · 卡通背景 + 每页贴纸</span>";
+        $("#deckTitle").innerHTML="《"+esc(deckData.topic.title)+"》手做定版<span>五年级上册 · 2022课标修订版 · 第 24 课 · 共 15 页 · 13 个生字 · 4 个多音字 · 冰心真实照片 · 四本真实封面 · 卡通背景 + 每页贴纸</span>";
       } else {
-        $("#deckTitle").innerHTML="《"+esc(deckData.topic.title)+"》<span>"+esc(deckData.topic.grade)+" · "+state.subject+" · "+(deckData.topic.templateOnly?"模板生成":(state.subject==="数学"?"精做样例":"精做"))+" · 卡通版 · 共 "+deckData.slides.length+" 屏 · 每页配图 + 每页可点</span>";
+        $("#deckTitle").innerHTML="《"+esc(deckData.topic.title)+"》<span>"+esc(deckData.topic.grade)+" · "+state.subject+" · "+esc(deckData.topic.bookStatus||"")+" · "+(deckData.topic.templateOnly?"模板生成":(state.subject==="数学"?"精做样例":"精做"))+" · 卡通版 · 共 "+deckData.slides.length+" 屏 · 每页配图 + 每页可点</span>";
       }
       var tr=$("#thumbRow"); tr.innerHTML="";
       deckData.slides.forEach(function(s,i){
@@ -2406,9 +2416,9 @@
       body(s4,"组词速览："+HM_CHARS.map(function(it){ return it.c+"（"+it.words.split(" · ")[0]+"）"; }).join("　")
         +"\n放映模式下点任意一个字，就跳到它的详解页：组词、课文原句、书写贴士全在那儿（这一页的备注里也有一份）。",5.3,13,11.9,0.6,1.5);
       /* 5 会认字 + 词语：15 个词语的意思直接印在页上（短句），全文在备注 */
-      var s5=base("字词闯关 · 二 · 13–17 分钟","会认字补充 + 词语加油站（15 个词语）",
+      var s5=base("字词闯关 · 二 · 13–17 分钟","会认字补充（13 个）+ 词语加油站（15 个词语）",
         HM_WORDS.map(function(it){ return it.w+"："+it.m; }).join("\n"),"class","books");
-      body(s5,"会认字："+HM_REN.map(function(it){ return it.c+"（"+it.py+" · "+it.w+"）"; }).join("　")
+      body(s5,"会认字（13 个）："+HM_REN.map(function(it){ return it.c+"（"+it.py+" · "+it.w+"）"; }).join("　")
         +"\n词语表："+HM_WORDS.map(function(it){ return it.w; }).join(" · ")
         +"\n下面每个词语都能点：放映模式下点任意一个，就跳到它的详解页看完整意思。",1.9,14,11.9,0.6,1.15);
       HM_WORDS.forEach(function(it,i){
@@ -2719,7 +2729,7 @@
         b.type="button"; b.className="lib-card";
         b.innerHTML='<span class="tag">'+esc("小学 · "+l.subject+" · "+(l.handmade?"手做定版 "+l.screens+" 页 · 13 生字 · 4 多音字":"精做 · 原样本 "+l.screens+" 屏"))+'</span>'
           +'<b>《'+esc(l.title)+'》'+(l.author?" · "+esc(l.author):"")+'</b>'
-          +'<span>'+esc(l.grade)+"｜"+esc(l.tasks.slice(0,3).join(" → "))+"……</span>"
+          +'<span>'+esc(l.grade)+" · "+esc(l.bookStatus||"")+"｜"+esc(l.tasks.slice(0,3).join(" → "))+"……</span>"
           +'<span class="go">装进生成器 →</span>';
         b.addEventListener("click", function(){
           selectLesson(l.id);
